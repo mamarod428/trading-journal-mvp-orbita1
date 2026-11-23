@@ -2,16 +2,20 @@ export default [
   {
     files: ['js/**/*.js'],
     languageOptions: {
-      ecmaVersion: 'latest',
+      ecmaVersion: 2022,
       sourceType: 'module',
       globals: {
+        window: 'readonly',
         document: 'readonly',
-        window: 'readonly'
+        console: 'readonly',
+        localStorage: 'readonly',
+        confirm: 'readonly'
       }
     },
     rules: {
+      'no-unused-vars': 'error',
       'no-undef': 'error',
-      'no-unused-vars': 'warn',
+      'eqeqeq': ['error', 'always'],
       'semi': ['error', 'always'],
       'quotes': ['error', 'single']
     }
