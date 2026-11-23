@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Diario de Trading</title>
   <meta name="description" content="Diario cuantitativo de trading, control de disciplina operativa y análisis de rendimiento.">
   <link rel="stylesheet" href="css/main.css">
@@ -25,12 +26,15 @@
           </li>
         </ul>
       </nav>
-
-      <button class="button" id="btn-ir-diario" type="button" data-seccion="sec-diario">+ Registrar sesión</button>
+      <div class="o-cluster">
+        <button class="button" id="btn-ir-diario" type="button" data-seccion="sec-diario">+ Registrar sesión</button>
+        <button class="button button--secondary" type="button" data-seccion="sec-usuarios">Usuario</button>
+      </div>
     </div>
   </header>
 
   <main class="o-container o-stack">
+    <!-- Pantalla 1: Dashboard -->
     <section id="sec-dashboard" class="view o-stack" aria-labelledby="title-dashboard">
       <header class="o-stack">
         <h1 id="title-dashboard">Dashboard</h1>
@@ -58,6 +62,7 @@
       </div>
     </section>
 
+    <!-- Pantalla 2: Diario -->
     <section id="sec-diario" class="view o-stack" aria-labelledby="title-diario" hidden>
       <header class="o-stack">
         <h2 id="title-diario">Diario de sesiones</h2>
@@ -70,6 +75,7 @@
       </article>
     </section>
 
+    <!-- Pantalla 3: Histórico -->
     <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" hidden>
       <header class="o-stack">
         <h2 id="title-historico">Histórico de sesiones</h2>
@@ -78,8 +84,161 @@
 
       <ul id="listado-sesiones" class="o-grid" role="list"></ul>
     </section>
+
+    <!-- Pantalla 4: Usuarios (Registro + CRUD) -->
+    <section id="sec-usuarios" class="view o-stack" aria-labelledby="title-usuarios" hidden>
+      <header class="o-stack">
+        <h2 id="title-usuarios">Usuarios</h2>
+        <p class="card__meta">¿Necesitas ayuda con tu cuenta o permisos? <a class="footer__link" href="#sec-contacto" data-seccion="sec-contacto">Contacta con soporte</a>.</p>
+      </header>
+
+      <article class="card o-stack">
+        <h3 class="card__title" id="titulo-form-usuario">Registrar nuevo usuario</h3>
+
+        <form id="form-registro" class="form o-stack" novalidate>
+          <input type="hidden" id="reg-id" name="id" value="">
+
+          <div class="form-field">
+            <label class="form-field__label" for="reg-nombre">Nombre de usuario</label>
+            <input class="form-field__input" id="reg-nombre" name="nombre" type="text" required minlength="3" maxlength="40" aria-describedby="err-reg-nombre">
+            <p class="form-field__error" id="err-reg-nombre" aria-live="polite"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="reg-correo">Correo electrónico</label>
+            <input class="form-field__input" id="reg-correo" name="correo" type="email" required aria-describedby="err-reg-correo">
+            <p class="form-field__error" id="err-reg-correo" aria-live="polite"></p>
+          </div>
+
+          <div class="o-grid">
+            <div class="form-field">
+              <label class="form-field__label" for="reg-password">Contraseña</label>
+              <input class="form-field__input" id="reg-password" name="password" type="password" required minlength="8" aria-describedby="err-reg-password">
+              <p class="form-field__error" id="err-reg-password" aria-live="polite"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="reg-password2">Repetir contraseña</label>
+              <input class="form-field__input" id="reg-password2" name="password2" type="password" required minlength="8" aria-describedby="err-reg-password2">
+              <p class="form-field__error" id="err-reg-password2" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="reg-fecha">Fecha de nacimiento</label>
+            <input class="form-field__input" id="reg-fecha" name="fechaNacimiento" type="date" required aria-describedby="err-reg-fecha">
+            <p class="form-field__error" id="err-reg-fecha" aria-live="polite"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__check" for="reg-condiciones">
+              <input id="reg-condiciones" name="aceptaCondiciones" type="checkbox" required aria-describedby="err-reg-condiciones">
+              <span>Acepto las condiciones de uso y gestión de riesgo</span>
+            </label>
+            <p class="form-field__error" id="err-reg-condiciones" aria-live="polite"></p>
+          </div>
+
+          <div class="o-cluster">
+            <button class="button" id="btn-guardar-usuario" type="submit">Guardar usuario</button>
+            <button class="button button--secondary" id="btn-cancelar-edicion" type="button" hidden>Cancelar edición</button>
+          </div>
+        </form>
+      </article>
+
+      <section class="o-stack" aria-labelledby="title-lista-usuarios">
+        <h3 id="title-lista-usuarios">Usuarios registrados</h3>
+        <ul id="listado-usuarios" class="o-grid" role="list"></ul>
+      </section>
+    </section>
+
+    <!-- Pantalla 5: Contacto y Mensajes enviados -->
+    <section id="sec-contacto" class="view o-stack" aria-labelledby="title-contacto" hidden>
+      <header class="o-stack">
+        <h2 id="title-contacto">Contacto y soporte</h2>
+        <p class="view__subtitle">Envía consultas sobre cuentas, métricas o incidencias del diario.</p>
+      </header>
+
+      <article class="card o-stack">
+        <h3 class="card__title">Nuevo mensaje</h3>
+
+        <form id="form-contacto" class="form o-stack" novalidate>
+          <div class="o-grid">
+            <div class="form-field">
+              <label class="form-field__label" for="con-nombre">Nombre</label>
+              <input class="form-field__input" id="con-nombre" name="nombre" type="text" required minlength="2" maxlength="50" aria-describedby="err-con-nombre">
+              <p class="form-field__error" id="err-con-nombre" aria-live="polite"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="con-correo">Correo electrónico</label>
+              <input class="form-field__input" id="con-correo" name="correo" type="email" required aria-describedby="err-con-correo">
+              <p class="form-field__error" id="err-con-correo" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="o-grid">
+            <div class="form-field">
+              <label class="form-field__label" for="con-telefono">Teléfono (opcional)</label>
+              <input class="form-field__input" id="con-telefono" name="telefono" type="tel" aria-describedby="err-con-telefono">
+              <p class="form-field__error" id="err-con-telefono" aria-live="polite"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="con-motivo">Motivo de la consulta</label>
+              <select class="form-field__input" id="con-motivo" name="motivo" required aria-describedby="err-con-motivo">
+                <option value="">Selecciona un motivo...</option>
+                <option value="Incidencia con una cuenta">Incidencia con una cuenta</option>
+                <option value="Error en métricas o drawdown">Error en métricas o drawdown</option>
+                <option value="Sugerencia de mejora">Sugerencia de mejora</option>
+                <option value="Consulta general">Consulta general</option>
+              </select>
+              <p class="form-field__error" id="err-con-motivo" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__check" for="con-llamar">
+              <input id="con-llamar" name="prefiereLlamada" type="checkbox">
+              <span>Prefiero que me llaméis por teléfono</span>
+            </label>
+          </div>
+
+          <div class="form-field">
+            <div class="form-field__top">
+              <label class="form-field__label" for="con-mensaje">Mensaje</label>
+              <span class="form-field__counter" id="contador-mensaje">0 / 300</span>
+            </div>
+            <textarea class="form-field__input form-field__input--textarea" id="con-mensaje" name="mensaje" rows="4" required minlength="10" maxlength="300" aria-describedby="err-con-mensaje"></textarea>
+            <p class="form-field__error" id="err-con-mensaje" aria-live="polite"></p>
+          </div>
+
+          <div class="o-cluster">
+            <button class="button" type="submit">Enviar mensaje</button>
+          </div>
+        </form>
+      </article>
+
+      <section class="o-stack" aria-labelledby="title-mensajes">
+        <h3 id="title-mensajes">Mensajes enviados</h3>
+        <ul id="listado-mensajes" class="o-grid" role="list"></ul>
+      </section>
+    </section>
   </main>
 
+  <footer class="footer">
+    <div class="o-container footer__inner">
+      <p class="footer__copy">Trading Journal</p>
+      <nav aria-label="Enlaces secundarios">
+        <ul class="footer__list" role="list">
+          <li>
+            <a class="footer__link" href="#sec-contacto" data-seccion="sec-contacto">Contacto</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Diálogo nativo para el detalle de la sesión -->
   <dialog class="dialog" id="detail-dialog" aria-labelledby="dialog-title">
     <header class="dialog__header">
       <h2 class="dialog__title" id="dialog-title">Detalle de la sesión</h2>

@@ -1,11 +1,17 @@
+/* Orden de prioridad de capas según la arquitectura ITCSS */
 @layer settings, generic, elements, objects, components, utilities;
 
+/* 1. SETTINGS: Tokens de diseño (colores, espaciados, radios y tipografía) */
 @layer settings {
   :root {
+    /* Superficies y texto */
     --color-surface: #F8FAFC;
     --color-surface-raised: #FFFFFF;
     --color-on-surface: #0F172A;
     --color-on-surface-variant: #475569;
+    --color-outline: #E2E8F0;
+
+    /* Acento principal y estados (ámbar #AC5425 para contraste AA sin sesgo al rojo) */
     --color-primary: #2563EB;
     --color-on-primary: #FFFFFF;
     --color-success: #059669;
@@ -14,8 +20,10 @@
     --color-warning: #AC5425;
     --color-warning-soft: #FFFBEB;
     --color-warning-border: #FDE68A;
-    --color-outline: #E2E8F0;
+    --color-error: #DC2626;
+    --color-error-soft: #FEF2F2;
 
+    /* Escala de espaciado en rem */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -23,10 +31,12 @@
     --space-6: 1.5rem;
     --space-8: 2rem;
 
+    /* Radios de borde */
     --radius-sm: 0.5rem;
     --radius-lg: 1rem;
     --radius-full: 9999px;
 
+    /* Tipografía base y monoespaciada (cifras financieras) */
     --font-family-sans: system-ui, -apple-system, sans-serif;
     --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -39,11 +49,13 @@
     --font-caption-mono: 500 0.75rem/1.6 var(--font-family-mono);
     --font-caption: 400 0.75rem/1.6 var(--font-family-sans);
 
+    /* Elevaciones */
     --elevation-1: 0 1px 3px rgb(15 23 42 / 8%);
     --elevation-3: 0 12px 28px rgb(15 23 42 / 24%);
   }
 }
 
+/* 2. GENERIC: Reset y normalización básica del navegador */
 @layer generic {
   *,
   *::before,
@@ -62,6 +74,7 @@
     font: inherit;
   }
 
+  /* Elimina estilos de lista solo en listas semánticas marcadas con role="list" */
   ul[role="list"],
   ol[role="list"] {
     margin: 0;
@@ -69,11 +82,13 @@
     list-style: none;
   }
 
+  /* Asegura que las vistas ocultas de la SPA no se muestren aunque tengan display flex/grid */
   [hidden] {
     display: none !important;
   }
 }
 
+/* 3. ELEMENTS: Estilos por defecto de etiquetas HTML (sin clases) */
 @layer elements {
   body {
     background-color: var(--color-surface);
@@ -106,25 +121,30 @@
   }
 }
 
+/* 4. OBJECTS: Patrones estructurales de colocación*/
 @layer objects {
+  /* Contenedor centrado con ancho máximo y margen lateral en móvil */
   .o-container {
     width: calc(100% - 2rem);
     max-width: 85rem;
     margin-inline: auto;
   }
 
+  /* Pila vertical con ritmo constante mediante gap */
   .o-stack {
     display: flex;
     flex-direction: column;
     gap: var(--stack-gap, var(--space-4));
   }
 
+  /* Rejilla fluida adaptable sin media queries */
   .o-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
     gap: var(--space-4);
   }
 
+  /* Distribución asimétrica del dashboard */
   .o-bento {
     display: grid;
     gap: var(--space-4);
@@ -135,9 +155,19 @@
       grid-template-columns: 1.15fr 1fr;
     }
   }
+
+  /* Agrupación horizontal flexible para botones y acciones */
+  .o-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
 }
 
+/* 5. COMPONENTS: Piezas de interfaz*/
 @layer components {
+  /* Barra de navegación superior */
   .navbar {
     padding-block: var(--space-3);
     margin-block-end: var(--space-6);
@@ -167,7 +197,7 @@
   .main-nav__link {
     display: inline-flex;
     align-items: center;
-    min-height: 2.75rem;
+    min-height: 2.75rem; /* Área táctil mínima de 44px */
     padding-inline: var(--space-2);
     color: var(--color-on-surface-variant);
     font: var(--font-label);
@@ -178,6 +208,7 @@
     color: var(--color-primary);
   }
 
+  /* El estado activo se vincula al atributo ARIA para sincronizar vista y accesibilidad */
   .main-nav__link[aria-current="page"] {
     color: var(--color-primary);
     text-decoration: underline;
@@ -185,6 +216,7 @@
     text-underline-offset: 0.4em;
   }
 
+  /* Botones y variantes (tokens locales de componente) */
   .button {
     --button-bg: var(--color-primary);
     --button-fg: var(--color-on-primary);
@@ -207,10 +239,12 @@
     opacity: 0.9;
   }
 
+  /* Indicador visible de foco para navegación con teclado */
   .button:focus-visible,
   .main-nav__link:focus-visible,
   .navbar__brand:focus-visible,
-  .day-cell--has-trade:focus-visible {
+  .day-cell--has-trade:focus-visible,
+  .footer__link:focus-visible {
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
   }
@@ -221,10 +255,17 @@
     --button-border: var(--color-outline);
   }
 
+  .button--danger {
+    --button-bg: transparent;
+    --button-fg: var(--color-error);
+    --button-border: var(--color-error);
+  }
+
   .view__subtitle {
     color: var(--color-on-surface-variant);
   }
 
+  /* Tarjetas base */
   .card {
     padding: var(--space-4);
     border: 1px solid var(--color-outline);
@@ -258,7 +299,7 @@
     margin-block-start: auto;
   }
 
-  /* Tarjetas de métricas (4 bordes finos + relleno suave igual que en Figma) */
+  /* Tarjetas de indicadores superiores (borde fino y relleno suave según estado) */
   .metric-card {
     padding: var(--space-4);
     border: 1px solid var(--color-outline);
@@ -295,6 +336,7 @@
     font-size: 0.75rem;
   }
 
+  /* Etiquetas de resultado (Badges) */
   .badge {
     --badge-color: var(--color-primary);
 
@@ -314,6 +356,7 @@
     --badge-color: var(--color-warning);
   }
 
+  /* Cuadrícula del calendario mensual */
   .calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -344,6 +387,102 @@
     color: var(--color-on-primary);
   }
 
+  /* Campos de formulario y estados de validación */
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .form-field__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .form-field__label {
+    font: var(--font-label);
+  }
+
+  .form-field__counter {
+    color: var(--color-on-surface-variant);
+    font: var(--font-caption-mono);
+  }
+
+  .form-field__input {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+  }
+
+  .form-field__input:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* Marca visual de error tanto por validación JS (aria-invalid) como nativa (:user-invalid) */
+  .form-field__input[aria-invalid="true"],
+  .form-field__input:user-invalid {
+    border-color: var(--color-error);
+    background-color: var(--color-error-soft);
+  }
+
+  .form-field__input--textarea {
+    resize: vertical;
+  }
+
+  .form-field__check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font: var(--font-body);
+    cursor: pointer;
+  }
+
+  /* Reserva altura mínima para evitar saltos de diseño al aparecer mensajes de error */
+  .form-field__error {
+    min-height: 1.2rem;
+    color: var(--color-error);
+    font: var(--font-caption);
+  }
+
+  /* Pie de página secundario */
+  .footer {
+    margin-block-start: var(--space-8);
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--color-outline);
+    color: var(--color-on-surface-variant);
+    font: var(--font-caption);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .footer__list {
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  .footer__link {
+    color: var(--color-on-surface-variant);
+    font: var(--font-label);
+    text-decoration: none;
+  }
+
+  .footer__link:hover {
+    color: var(--color-primary);
+  }
+
+  /* Diálogo modal nativo (<dialog>) para la ficha de detalle */
   .dialog {
     width: calc(100% - 2rem);
     max-width: 30rem;
@@ -367,6 +506,7 @@
     margin-block-end: var(--space-4);
   }
 
+  /* Lista de definición para los pares clave-valor del detalle */
   .detail-list {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -383,7 +523,9 @@
   }
 }
 
+/* 6. UTILITIES: Clases auxiliares de una sola responsabilidad */
 @layer utilities {
+  /* Oculta texto visualmente manteniéndolo accesible para lectores de pantalla */
   .u-visually-hidden {
     position: absolute;
     inline-size: 1px;
