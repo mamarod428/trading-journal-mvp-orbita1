@@ -1,19 +1,32 @@
-import { cuentas, diasCalendario, sesiones } from './datos.js';
+import { cuentas, sesiones, diasCalendario } from './datos.js';
 import {
-  configurarDialogo,
-  configurarMenu,
+  pintarResumenDashboard,
   pintarCalendario,
-  pintarListadoSesiones,
   pintarRendimiento,
-  pintarResumenDashboard
+  pintarListadoSesiones,
+  configurarMenu,
+  configurarDialogo
 } from './ui.js';
+import {
+  pintarUsuarios,
+  configurarFormularioRegistro,
+  pintarMensajes,
+  configurarFormularioContacto
+} from './formularios.js';
 
-document.addEventListener('DOMContentLoaded', function () {
-  configurarMenu();
-  configurarDialogo();
-
+function iniciarAplicacion() {
   pintarResumenDashboard(sesiones, cuentas);
   pintarCalendario(diasCalendario, sesiones, cuentas);
   pintarRendimiento(sesiones);
   pintarListadoSesiones(sesiones, cuentas);
-});
+  configurarMenu();
+  configurarDialogo();
+
+  configurarFormularioRegistro();
+  pintarUsuarios();
+
+  configurarFormularioContacto();
+  pintarMensajes();
+}
+
+document.addEventListener('DOMContentLoaded', iniciarAplicacion);
