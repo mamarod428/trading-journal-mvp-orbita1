@@ -1,13 +1,14 @@
 /* Conecta el DOM con la capa de validación (validacion.js)
  * y la capa de persistencia en localStorage (almacen.js).
  */
-
 import {
   obtenerTodos,
   obtenerPorId,
   crear,
   actualizar,
-  borrar
+  borrar,
+  guardarRecuerdoContacto,
+  obtenerRecuerdoContacto
 } from './almacen.js';
 import {
   validarObligatorio,
@@ -39,7 +40,6 @@ function mostrarError(campo, idParrafoError, mensaje) {
 
 /* 1. REGISTRO Y CRUD DE USUARIOS */
 
-/* Funciones individuales por campo: llaman a validacion.js y devuelven true si es válido */
 function validarNombreUsuario() {
   const campo = document.querySelector('#reg-nombre');
   const error = validarLongitudTexto(campo.value, 3, 40, true);
@@ -164,7 +164,6 @@ export function pintarUsuarios() {
     const grupoBotones = document.createElement('div');
     grupoBotones.classList.add('o-cluster');
 
-    /* Botón Editar: consulta el registro por id y activa el modo edición */
     const btnEditar = document.createElement('button');
     btnEditar.type = 'button';
     btnEditar.classList.add('button', 'button--secondary');
@@ -176,7 +175,6 @@ export function pintarUsuarios() {
       }
     });
 
-    /* Botón Borrar: pide confirmación, elimina de localStorage y repinta la lista */
     const btnBorrar = document.createElement('button');
     btnBorrar.type = 'button';
     btnBorrar.classList.add('button', 'button--danger');
@@ -213,7 +211,6 @@ export function configurarFormularioRegistro() {
   const inputCondiciones = document.querySelector('#reg-condiciones');
   const btnCancelar = document.querySelector('#btn-cancelar-edicion');
 
-  /* Validación en vivo: se valida al salir del campo (blur) y se revalida en input solo si ya tuvo error */
   inputNombre.addEventListener('blur', validarNombreUsuario);
   inputNombre.addEventListener('input', function () {
     if (inputNombre.getAttribute('aria-invalid') === 'true') {
@@ -256,7 +253,6 @@ export function configurarFormularioRegistro() {
 
   btnCancelar.addEventListener('click', cancelarEdicionUsuario);
 
-  /* Validación completa al enviar y guardado en localStorage */
   formulario.addEventListener('submit', function (evento) {
     evento.preventDefault();
 
@@ -267,7 +263,6 @@ export function configurarFormularioRegistro() {
     const fechaOk = validarFechaUsuario();
     const condOk = validarCondicionesUsuario();
 
-    /* Si hay errores, se lleva el foco al primer campo no válido */
     if (!nombreOk) {
       inputNombre.focus();
       return;
@@ -293,7 +288,6 @@ export function configurarFormularioRegistro() {
       return;
     }
 
-    /* La contraseña nunca se guarda en claro en localStorage por seguridad */
     const idEdicion = document.querySelector('#reg-id').value;
     const datosUsuario = {
       nombre: inputNombre.value.trim(),
@@ -302,7 +296,6 @@ export function configurarFormularioRegistro() {
       aceptaCondiciones: inputCondiciones.checked
     };
 
-    /* Si el campo oculto #reg-id tiene valor se actualiza; si está vacío se crea un nuevo registro */
     if (idEdicion !== '') {
       actualizar(COLECCION_USUARIOS, Number(idEdicion), datosUsuario);
     } else {
@@ -330,7 +323,7 @@ function validarCorreoContacto() {
   return error === null;
 }
 
-/* Validación condicional: el teléfono pasa a ser obligatorio si se marca #con-llamar */
+/* Validación condicional: el teléfono solo es obligatorio si se marca la casilla de llamada */
 function validarTelefonoContacto() {
   const campo = document.querySelector('#con-telefono');
   const prefiereLlamada = document.querySelector('#con-llamar').checked;
@@ -353,7 +346,6 @@ function validarMensajeContacto() {
   return error === null;
 }
 
-/* Actualiza en tiempo real el contador de caracteres 0 a 300 */
 function actualizarContadorMensaje() {
   const textarea = document.querySelector('#con-mensaje');
   const contador = document.querySelector('#contador-mensaje');
@@ -368,7 +360,7 @@ function limpiarErroresContacto() {
   mostrarError(document.querySelector('#con-mensaje'), '#err-con-mensaje', null);
 }
 
-/* Pinta el historial de mensajes enviados desde localStorage */
+/* Lee los mensajes de localStorage y construye las tarjetas con su botón de borrado */
 export function pintarMensajes() {
   const contenedor = document.querySelector('#listado-mensajes');
   const mensajes = obtenerTodos(COLECCION_MENSAJES);
@@ -469,7 +461,7 @@ export function configurarFormularioContacto() {
     }
   });
 
-  /* Revalida el teléfono al marcar o desmarcar la casilla de llamada */
+  /* Validación cruzada: al marcar o desmarcar la llamada se revalida el teléfono al instante */
   checkLlamar.addEventListener('change', function () {
     if (checkLlamar.checked || inputTelefono.getAttribute('aria-invalid') === 'true') {
       validarTelefonoContacto();
@@ -488,6 +480,13 @@ export function configurarFormularioContacto() {
   });
 
   actualizarContadorMensaje();
+
+  /* Precarga el nombre y correo del último envío si no han caducado */
+  const recuerdo = obtenerRecuerdoContacto();
+  if (recuerdo) {
+    inputNombre.value = recuerdo.nombre;
+    inputCorreo.value = recuerdo.correo;
+  }
 
   formulario.addEventListener('submit', function (evento) {
     evento.preventDefault();
@@ -519,6 +518,7 @@ export function configurarFormularioContacto() {
       return;
     }
 
+    /* Guarda la fecha en formato ISO (AAAA-MM-DD), recuerda nombre/correo y mantiene ambos tras reset() */
     const hoy = new Date().toISOString().slice(0, 10);
     const nuevoMensaje = {
       nombre: inputNombre.value.trim(),
@@ -531,7 +531,10 @@ export function configurarFormularioContacto() {
     };
 
     crear(COLECCION_MENSAJES, nuevoMensaje);
+    guardarRecuerdoContacto(nuevoMensaje.nombre, nuevoMensaje.correo);
     formulario.reset();
+    inputNombre.value = nuevoMensaje.nombre;
+    inputCorreo.value = nuevoMensaje.correo;
     limpiarErroresContacto();
     actualizarContadorMensaje();
     pintarMensajes();
