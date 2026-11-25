@@ -1,3 +1,6 @@
+const CLAVE_RECUERDO_CONTACTO = 'orbita_recuerdo_contacto';
+const DIAS_CADUCIDAD_CONTACTO = 7;
+
 function guardarColeccion(coleccion, datos) {
   localStorage.setItem(coleccion, JSON.stringify(datos));
 }
@@ -59,4 +62,31 @@ export function borrar(coleccion, id) {
 
   guardarColeccion(coleccion, nuevaLista);
   return true;
+}
+
+/* Guarda el último nombre y correo de contacto con fecha de caducidad en milisegundos */
+export function guardarRecuerdoContacto(nombre, correo) {
+  const milisegundosCaducidad = DIAS_CADUCIDAD_CONTACTO * 24 * 60 * 60 * 1000;
+  const registro = {
+    nombre: nombre,
+    correo: correo,
+    expiraEn: Date.now() + milisegundosCaducidad
+  };
+  localStorage.setItem(CLAVE_RECUERDO_CONTACTO, JSON.stringify(registro));
+}
+
+/* Recupera el nombre y correo recordados; si ha caducado, lo elimina y devuelve null */
+export function obtenerRecuerdoContacto() {
+  const texto = localStorage.getItem(CLAVE_RECUERDO_CONTACTO);
+  if (!texto) {
+    return null;
+  }
+
+  const registro = JSON.parse(texto);
+  if (Date.now() > registro.expiraEn) {
+    localStorage.removeItem(CLAVE_RECUERDO_CONTACTO);
+    return null;
+  }
+
+  return registro;
 }
