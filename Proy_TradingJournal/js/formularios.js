@@ -22,8 +22,15 @@ import {
 } from './validacion.js';
 
 /* Claves independientes en localStorage para cada colección de datos */
-const COLECCION_USUARIOS = 'orbita_usuarios';
-const COLECCION_MENSAJES = 'orbita_mensajes';
+const COLECCION_USUARIOS = 'usuarios';
+const COLECCION_MENSAJES = 'mensajes';
+
+function mostrarEstadoFormulario(idParrafo, mensaje) {
+  const parrafo = document.querySelector(idParrafo);
+  if (parrafo) {
+    parrafo.textContent = mensaje;
+  }
+}
 
 /* Muestra u oculta el mensaje de error y sincroniza aria-invalid para accesibilidad */
 function mostrarError(campo, idParrafoError, mensaje) {
@@ -121,84 +128,109 @@ function cargarUsuarioParaEditar(usuario) {
 }
 
 /* Lee los usuarios guardados en localStorage y construye sus tarjetas en el DOM */
-export function pintarUsuarios() {
+export async function pintarUsuarios() {
   const contenedor = document.querySelector('#listado-usuarios');
-  const usuarios = obtenerTodos(COLECCION_USUARIOS);
   contenedor.textContent = '';
 
-  if (usuarios.length === 0) {
-    const liVacio = document.createElement('li');
-    liVacio.classList.add('card__meta');
-    liVacio.textContent = 'Todavía no hay usuarios registrados.';
-    contenedor.appendChild(liVacio);
-    return;
-  }
+  const liCargando = document.createElement('li');
+  liCargando.classList.add('card__meta');
+  liCargando.textContent = 'Cargando usuarios...';
+  contenedor.appendChild(liCargando);
 
-  usuarios.forEach(function (usuario) {
-    const li = document.createElement('li');
-    const article = document.createElement('article');
-    article.classList.add('card', 'o-stack');
+  try {
+    const usuarios = await obtenerTodos(COLECCION_USUARIOS);
+    contenedor.textContent = '';
 
-    const header = document.createElement('header');
-    header.classList.add('card__header');
+    if (usuarios.length === 0) {
+      const liVacio = document.createElement('li');
+      liVacio.classList.add('card__meta');
+      liVacio.textContent = 'Todavía no hay usuarios registrados.';
+      contenedor.appendChild(liVacio);
+      return;
+    }
 
-    const titulo = document.createElement('h4');
-    titulo.classList.add('card__title');
-    titulo.textContent = usuario.nombre;
+    usuarios.forEach(function (usuario) {
+      const li = document.createElement('li');
+      const article = document.createElement('article');
+      article.classList.add('card', 'o-stack');
 
-    const badge = document.createElement('span');
-    badge.classList.add('badge', 'badge--success');
-    badge.textContent = 'Activo';
+      const header = document.createElement('header');
+      header.classList.add('card__header');
 
-    header.appendChild(titulo);
-    header.appendChild(badge);
+      const titulo = document.createElement('h4');
+      titulo.classList.add('card__title');
+      titulo.textContent = usuario.nombre;
 
-    const pCorreo = document.createElement('p');
-    pCorreo.classList.add('card__meta');
-    pCorreo.textContent = usuario.correo;
+      const badge = document.createElement('span');
+      badge.classList.add('badge', 'badge--success');
+      badge.textContent = 'Activo';
 
-    const pFecha = document.createElement('p');
-    pFecha.classList.add('card__meta');
-    pFecha.textContent = 'Nacimiento: ' + usuario.fechaNacimiento;
+      header.appendChild(titulo);
+      header.appendChild(badge);
 
-    const grupoBotones = document.createElement('div');
-    grupoBotones.classList.add('o-cluster');
+      const pCorreo = document.createElement('p');
+      pCorreo.classList.add('card__meta');
+      pCorreo.textContent = usuario.correo;
 
-    const btnEditar = document.createElement('button');
-    btnEditar.type = 'button';
-    btnEditar.classList.add('button', 'button--secondary');
-    btnEditar.textContent = 'Editar';
-    btnEditar.addEventListener('click', function () {
-      const encontrado = obtenerPorId(COLECCION_USUARIOS, usuario.id);
-      if (encontrado) {
-        cargarUsuarioParaEditar(encontrado);
-      }
-    });
+      const pFecha = document.createElement('p');
+      pFecha.classList.add('card__meta');
+      pFecha.textContent = 'Nacimiento: ' + usuario.fechaNacimiento;
 
-    const btnBorrar = document.createElement('button');
-    btnBorrar.type = 'button';
-    btnBorrar.classList.add('button', 'button--danger');
-    btnBorrar.textContent = 'Borrar';
-    btnBorrar.addEventListener('click', function () {
-      if (confirm('¿Seguro que quieres eliminar este usuario?')) {
-        borrar(COLECCION_USUARIOS, usuario.id);
-        if (Number(document.querySelector('#reg-id').value) === usuario.id) {
-          cancelarEdicionUsuario();
+      const grupoBotones = document.createElement('div');
+      grupoBotones.classList.add('o-cluster');
+
+      const btnEditar = document.createElement('button');
+      btnEditar.type = 'button';
+      btnEditar.classList.add('button', 'button--secondary');
+      btnEditar.textContent = 'Editar';
+      btnEditar.addEventListener('click', async function () {
+        try {
+          const encontrado = await obtenerPorId(COLECCION_USUARIOS, usuario.id);
+          if (encontrado) {
+            cargarUsuarioParaEditar(encontrado);
+          }
+        } catch (error) {
+          mostrarEstadoFormulario('#estado-registro', 'Error al cargar usuario: ' + error.message);
         }
-        pintarUsuarios();
-      }
+      });
+
+      const btnBorrar = document.createElement('button');
+      btnBorrar.type = 'button';
+      btnBorrar.classList.add('button', 'button--danger');
+      btnBorrar.textContent = 'Borrar';
+      btnBorrar.addEventListener('click', async function () {
+        if (!confirm('¿Seguro que quieres eliminar este usuario?')) {
+          return;
+        }
+        try {
+          await borrar(COLECCION_USUARIOS, usuario.id);
+          if (Number(document.querySelector('#reg-id').value) === usuario.id) {
+            cancelarEdicionUsuario();
+          }
+          await pintarUsuarios();
+        } catch (error) {
+          mostrarEstadoFormulario('#estado-registro', 'Error al borrar usuario: ' + error.message);
+        }
+      });
+
+      grupoBotones.appendChild(btnEditar);
+      grupoBotones.appendChild(btnBorrar);
+
+      article.appendChild(header);
+      article.appendChild(pCorreo);
+      article.appendChild(pFecha);
+      article.appendChild(grupoBotones);
+      li.appendChild(article);
+      contenedor.appendChild(li);
     });
-
-    grupoBotones.appendChild(btnEditar);
-    grupoBotones.appendChild(btnBorrar);
-
-    article.appendChild(header);
-    article.appendChild(pCorreo);
-    article.appendChild(pFecha);
-    article.appendChild(grupoBotones);
-    li.appendChild(article);
-    contenedor.appendChild(li);
-  });
+  } catch (error) {
+    contenedor.textContent = '';
+    const liError = document.createElement('li');
+    liError.classList.add('card__meta');
+    liError.setAttribute('role', 'alert');
+    liError.textContent = 'Error al cargar usuarios: ' + error.message;
+    contenedor.appendChild(liError);
+  }
 }
 
 export function configurarFormularioRegistro() {
@@ -253,8 +285,9 @@ export function configurarFormularioRegistro() {
 
   btnCancelar.addEventListener('click', cancelarEdicionUsuario);
 
-  formulario.addEventListener('submit', function (evento) {
+  formulario.addEventListener('submit', async function (evento) {
     evento.preventDefault();
+    mostrarEstadoFormulario('#estado-registro', '');
 
     const nombreOk = validarNombreUsuario();
     const correoOk = validarCorreoUsuario();
@@ -263,30 +296,12 @@ export function configurarFormularioRegistro() {
     const fechaOk = validarFechaUsuario();
     const condOk = validarCondicionesUsuario();
 
-    if (!nombreOk) {
-      inputNombre.focus();
-      return;
-    }
-    if (!correoOk) {
-      inputCorreo.focus();
-      return;
-    }
-    if (!passOk) {
-      inputPassword.focus();
-      return;
-    }
-    if (!pass2Ok) {
-      inputPassword2.focus();
-      return;
-    }
-    if (!fechaOk) {
-      inputFecha.focus();
-      return;
-    }
-    if (!condOk) {
-      inputCondiciones.focus();
-      return;
-    }
+    if (!nombreOk) { inputNombre.focus(); return; }
+    if (!correoOk) { inputCorreo.focus(); return; }
+    if (!passOk) { inputPassword.focus(); return; }
+    if (!pass2Ok) { inputPassword2.focus(); return; }
+    if (!fechaOk) { inputFecha.focus(); return; }
+    if (!condOk) { inputCondiciones.focus(); return; }
 
     const idEdicion = document.querySelector('#reg-id').value;
     const datosUsuario = {
@@ -296,17 +311,23 @@ export function configurarFormularioRegistro() {
       aceptaCondiciones: inputCondiciones.checked
     };
 
-    if (idEdicion !== '') {
-      actualizar(COLECCION_USUARIOS, Number(idEdicion), datosUsuario);
-    } else {
-      crear(COLECCION_USUARIOS, datosUsuario);
-    }
+    try {
+      mostrarEstadoFormulario('#estado-registro', 'Guardando usuario...');
+      if (idEdicion !== '') {
+        await actualizar(COLECCION_USUARIOS, Number(idEdicion), datosUsuario);
+      } else {
+        await crear(COLECCION_USUARIOS, datosUsuario);
+      }
 
-    cancelarEdicionUsuario();
-    pintarUsuarios();
+      cancelarEdicionUsuario();
+      mostrarEstadoFormulario('#estado-registro', 'Usuario guardado correctamente.');
+      await pintarUsuarios();
+    } catch (error) {
+      /* Si falla el servidor, NO llamamos a cancelarEdicionUsuario() para conservar lo escrito */
+      mostrarEstadoFormulario('#estado-registro', 'No se pudo guardar el usuario: ' + error.message);
+    }
   });
 }
-
 /* 2. CONTACTO Y MENSAJES ENVIADOS */
 
 function validarNombreContacto() {
@@ -360,75 +381,96 @@ function limpiarErroresContacto() {
   mostrarError(document.querySelector('#con-mensaje'), '#err-con-mensaje', null);
 }
 
-/* Lee los mensajes de localStorage y construye las tarjetas con su botón de borrado */
-export function pintarMensajes() {
+/* Lee los mensajes del servidor y construye las tarjetas con su botón de borrado */
+export async function pintarMensajes() {
   const contenedor = document.querySelector('#listado-mensajes');
-  const mensajes = obtenerTodos(COLECCION_MENSAJES);
   contenedor.textContent = '';
 
-  if (mensajes.length === 0) {
-    const liVacio = document.createElement('li');
-    liVacio.classList.add('card__meta');
-    liVacio.textContent = 'No hay mensajes enviados.';
-    contenedor.appendChild(liVacio);
-    return;
-  }
+  const liCargando = document.createElement('li');
+  liCargando.classList.add('card__meta');
+  liCargando.textContent = 'Cargando mensajes...';
+  contenedor.appendChild(liCargando);
 
-  mensajes.forEach(function (msg) {
-    const li = document.createElement('li');
-    const article = document.createElement('article');
-    article.classList.add('card', 'o-stack');
+  try {
+    const mensajes = await obtenerTodos(COLECCION_MENSAJES);
+    contenedor.textContent = '';
 
-    const header = document.createElement('header');
-    header.classList.add('card__header');
-
-    const titulo = document.createElement('h4');
-    titulo.classList.add('card__title');
-    titulo.textContent = msg.motivo;
-
-    const fecha = document.createElement('span');
-    fecha.classList.add('card__account');
-    fecha.textContent = msg.fechaEnvio;
-
-    header.appendChild(titulo);
-    header.appendChild(fecha);
-
-    const pRemitente = document.createElement('p');
-    pRemitente.classList.add('card__meta');
-    let infoContacto = msg.nombre + ' (' + msg.correo + ')';
-    if (msg.prefiereLlamada) {
-      infoContacto = infoContacto + ' · Llamada solicitada (' + msg.telefono + ')';
-    } else if (msg.telefono !== '') {
-      infoContacto = infoContacto + ' · Tel: ' + msg.telefono;
+    if (mensajes.length === 0) {
+      const liVacio = document.createElement('li');
+      liVacio.classList.add('card__meta');
+      liVacio.textContent = 'No hay mensajes enviados.';
+      contenedor.appendChild(liVacio);
+      return;
     }
-    pRemitente.textContent = infoContacto;
 
-    const pMensaje = document.createElement('p');
-    pMensaje.textContent = msg.mensaje;
+    mensajes.forEach(function (msg) {
+      const li = document.createElement('li');
+      const article = document.createElement('article');
+      article.classList.add('card', 'o-stack');
 
-    const grupoBotones = document.createElement('div');
-    grupoBotones.classList.add('o-cluster');
+      const header = document.createElement('header');
+      header.classList.add('card__header');
 
-    const btnBorrar = document.createElement('button');
-    btnBorrar.type = 'button';
-    btnBorrar.classList.add('button', 'button--danger');
-    btnBorrar.textContent = 'Borrar';
-    btnBorrar.addEventListener('click', function () {
-      if (confirm('¿Seguro que quieres borrar este mensaje?')) {
-        borrar(COLECCION_MENSAJES, msg.id);
-        pintarMensajes();
+      const titulo = document.createElement('h4');
+      titulo.classList.add('card__title');
+      titulo.textContent = msg.motivo;
+
+      const fecha = document.createElement('span');
+      fecha.classList.add('card__account');
+      fecha.textContent = msg.fechaEnvio;
+
+      header.appendChild(titulo);
+      header.appendChild(fecha);
+
+      const pRemitente = document.createElement('p');
+      pRemitente.classList.add('card__meta');
+      let infoContacto = msg.nombre + ' (' + msg.correo + ')';
+      if (msg.prefiereLlamada) {
+        infoContacto = infoContacto + ' · Llamada solicitada (' + msg.telefono + ')';
+      } else if (msg.telefono !== '') {
+        infoContacto = infoContacto + ' · Tel: ' + msg.telefono;
       }
+      pRemitente.textContent = infoContacto;
+
+      const pMensaje = document.createElement('p');
+      pMensaje.textContent = msg.mensaje;
+
+      const grupoBotones = document.createElement('div');
+      grupoBotones.classList.add('o-cluster');
+
+      const btnBorrar = document.createElement('button');
+      btnBorrar.type = 'button';
+      btnBorrar.classList.add('button', 'button--danger');
+      btnBorrar.textContent = 'Borrar';
+      btnBorrar.addEventListener('click', async function () {
+        if (!confirm('¿Seguro que quieres borrar este mensaje?')) {
+          return;
+        }
+        try {
+          await borrar(COLECCION_MENSAJES, msg.id);
+          await pintarMensajes();
+        } catch (error) {
+          mostrarEstadoFormulario('#estado-contacto', 'Error al borrar mensaje: ' + error.message);
+        }
+      });
+
+      grupoBotones.appendChild(btnBorrar);
+
+      article.appendChild(header);
+      article.appendChild(pRemitente);
+      article.appendChild(pMensaje);
+      article.appendChild(grupoBotones);
+      li.appendChild(article);
+      contenedor.appendChild(li);
     });
-
-    grupoBotones.appendChild(btnBorrar);
-
-    article.appendChild(header);
-    article.appendChild(pRemitente);
-    article.appendChild(pMensaje);
-    article.appendChild(grupoBotones);
-    li.appendChild(article);
-    contenedor.appendChild(li);
-  });
+  } catch (error) {
+    contenedor.textContent = '';
+    const liError = document.createElement('li');
+    liError.classList.add('card__meta');
+    liError.setAttribute('role', 'alert');
+    liError.textContent = 'Error al cargar mensajes: ' + error.message;
+    contenedor.appendChild(liError);
+  }
 }
 
 export function configurarFormularioContacto() {
@@ -488,8 +530,9 @@ export function configurarFormularioContacto() {
     inputCorreo.value = recuerdo.correo;
   }
 
-  formulario.addEventListener('submit', function (evento) {
+  formulario.addEventListener('submit', async function (evento) {
     evento.preventDefault();
+    mostrarEstadoFormulario('#estado-contacto', '');
 
     const nombreOk = validarNombreContacto();
     const correoOk = validarCorreoContacto();
@@ -530,13 +573,20 @@ export function configurarFormularioContacto() {
       fechaEnvio: hoy
     };
 
-    crear(COLECCION_MENSAJES, nuevoMensaje);
-    guardarRecuerdoContacto(nuevoMensaje.nombre, nuevoMensaje.correo);
-    formulario.reset();
-    inputNombre.value = nuevoMensaje.nombre;
-    inputCorreo.value = nuevoMensaje.correo;
-    limpiarErroresContacto();
-    actualizarContadorMensaje();
-    pintarMensajes();
+    try {
+      mostrarEstadoFormulario('#estado-contacto', 'Enviando mensaje...');
+      await crear(COLECCION_MENSAJES, nuevoMensaje);
+      guardarRecuerdoContacto(nuevoMensaje.nombre, nuevoMensaje.correo);
+      formulario.reset();
+      inputNombre.value = nuevoMensaje.nombre;
+      inputCorreo.value = nuevoMensaje.correo;
+      limpiarErroresContacto();
+      actualizarContadorMensaje();
+      mostrarEstadoFormulario('#estado-contacto', 'Mensaje enviado correctamente.');
+      await pintarMensajes();
+    } catch (error) {
+      /* Si falla el servidor, NO reseteamos el formulario para conservar lo escrito */
+      mostrarEstadoFormulario('#estado-contacto', 'No se pudo enviar el mensaje: ' + error.message);
+    }
   });
 }
