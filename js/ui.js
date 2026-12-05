@@ -4,6 +4,55 @@ function buscarCuenta(cuentas, cuentaId) {
   });
 }
 
+function crearTarjetaSesion(sesion, listaCuentas, textoBadge, claseBadge, notas) {
+  const cuenta = buscarCuenta(listaCuentas, sesion.cuentaId);
+
+  const li = document.createElement('li');
+  const article = document.createElement('article');
+  article.classList.add('card', 'o-stack');
+
+  const header = document.createElement('header');
+  header.classList.add('card__header');
+
+  const titulo = document.createElement('h3');
+  titulo.classList.add('card__title');
+  titulo.textContent = 'Sesión · ' + sesion.fecha;
+
+  const badge = document.createElement('span');
+  badge.classList.add('badge', claseBadge);
+  badge.textContent = textoBadge;
+
+  header.appendChild(titulo);
+  header.appendChild(badge);
+
+  const pCuenta = document.createElement('p');
+  pCuenta.classList.add('card__account');
+  pCuenta.textContent = cuenta ? cuenta.nombre : 'Sin cuenta';
+
+  article.appendChild(header);
+  article.appendChild(pCuenta);
+
+  if (notas) {
+    const pMeta = document.createElement('p');
+    pMeta.classList.add('card__meta');
+    pMeta.textContent = notas;
+    article.appendChild(pMeta);
+  }
+
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.classList.add('button', 'button--secondary', 'card__action');
+  boton.textContent = 'Ver ficha completa';
+
+  boton.addEventListener('click', function () {
+    abrirDetalleSesion(sesion, listaCuentas);
+  });
+
+  article.appendChild(boton);
+  li.appendChild(article);
+  return li;
+}
+
 export function abrirDetalleSesion(sesion, cuentas) {
   const dialog = document.querySelector('#detail-dialog');
   const contenido = document.querySelector('#contenido-popup');
@@ -105,21 +154,23 @@ export function pintarResumenDashboard(listaSesiones, listaCuentas) {
   });
 }
 
-export function pintarCalendario(diasCalendario, listaSesiones, listaCuentas) {
+export function pintarCalendario(listaSesiones, listaCuentas, anio = 2026, mes = 9) {
   const contenedor = document.querySelector('#calendario-dias');
   contenedor.textContent = '';
 
-  diasCalendario.forEach(function (item) {
+  const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+
+  for (let dia = 1; dia <= diasEnMes; dia++) {
     const sesionDia = listaSesiones.find(function (s) {
-      return s.dia === item.dia;
+      return s.dia === dia;
     });
 
-    if (item.conSesion && sesionDia) {
+    if (sesionDia) {
       const boton = document.createElement('button');
       boton.type = 'button';
       boton.classList.add('day-cell', 'day-cell--has-trade');
-      boton.textContent = String(item.dia);
-      boton.setAttribute('aria-label', 'Ver sesión del día ' + item.dia);
+      boton.textContent = String(dia);
+      boton.setAttribute('aria-label', 'Ver sesión del día ' + dia);
 
       boton.addEventListener('click', function () {
         abrirDetalleSesion(sesionDia, listaCuentas);
@@ -129,28 +180,46 @@ export function pintarCalendario(diasCalendario, listaSesiones, listaCuentas) {
     } else {
       const celda = document.createElement('span');
       celda.classList.add('day-cell');
-      celda.textContent = String(item.dia);
+      celda.textContent = String(dia);
       contenedor.appendChild(celda);
     }
-  });
+  }
 }
+
+export function calcularRendimientoAcumulado(listaSesiones){
+  let total = 0;
+
+  listaSesiones.forEach(function (sesion) {
+    total += Number(sesion.resultado.replace('R', ''));
+  });
+  return total;
+} 
 
 export function pintarRendimiento(listaSesiones) {
   const contenedor = document.querySelector('#resumen-rendimiento');
   contenedor.textContent = '';
 
-  const ganadoras = listaSesiones.filter(function (s) {
-    return s.resultado.startsWith('+');
-  }).length;
-  const winRate = Math.round((ganadoras / listaSesiones.length) * 100);
-
+  const totalR = calcularRendimientoAcumulado(listaSesiones);
+  let signo = '';
+  if (totalR > 0) {
+    signo = '+';
+  }
   const resumen = document.createElement('p');
   resumen.classList.add('metric-card__value');
-  resumen.textContent = '+7.0R';
+  resumen.textContent = signo + totalR.toFixed(1) + 'R';
 
   const detalle = document.createElement('p');
   detalle.classList.add('card__meta');
-  detalle.textContent = 'Tasa de acierto (Win Rate): ' + winRate + '% en ' + listaSesiones.length + ' sesiones.';
+
+  if (listaSesiones.length === 0) {
+    detalle.textContent = 'Sin sesiones registradas todavía.';
+  } else {
+    const ganadoras = listaSesiones.filter(function (s) {
+      return s.resultado.startsWith('+');
+    }).length;
+    const winRate = Math.round((ganadoras / listaSesiones.length) * 100);
+    detalle.textContent = 'Tasa de acierto (Win Rate): ' + winRate + '% en ' + listaSesiones.length + ' sesiones.';
+  }
 
   contenedor.appendChild(resumen);
   contenedor.appendChild(detalle);
@@ -160,53 +229,46 @@ export function pintarListadoSesiones(listaSesiones, listaCuentas) {
   const contenedor = document.querySelector('#listado-sesiones');
   contenedor.textContent = '';
 
+  if (listaSesiones.length === 0) {
+    const aviso = document.createElement('li');
+    aviso.classList.add('card__meta');
+    aviso.textContent = 'No se encontraron sesiones registradas.';
+    contenedor.appendChild(aviso);
+    return;
+  }
+
   listaSesiones.forEach(function (sesion) {
-    const cuenta = buscarCuenta(listaCuentas, sesion.cuentaId);
-
-    const li = document.createElement('li');
-    const article = document.createElement('article');
-    article.classList.add('card', 'o-stack');
-
-    const header = document.createElement('header');
-    header.classList.add('card__header');
-
-    const titulo = document.createElement('h3');
-    titulo.classList.add('card__title');
-    titulo.textContent = 'Sesión · ' + sesion.fecha;
-
-    const badge = document.createElement('span');
-    badge.classList.add('badge', sesion.dentroPlan ? 'badge--success' : 'badge--warning');
-    badge.textContent = sesion.resultado;
-
-    header.appendChild(titulo);
-    header.appendChild(badge);
-
-    const pCuenta = document.createElement('p');
-    pCuenta.classList.add('card__account');
-    pCuenta.textContent = cuenta ? cuenta.nombre : 'Sin cuenta';
-
-    const pMeta = document.createElement('p');
-    pMeta.classList.add('card__meta');
-    pMeta.textContent = sesion.resumen;
-
-    const boton = document.createElement('button');
-    boton.type = 'button';
-    boton.classList.add('button', 'button--secondary', 'card__action');
-    boton.textContent = 'Ver ficha completa';
-
-    boton.addEventListener('click', function () {
-      abrirDetalleSesion(sesion, listaCuentas);
-    });
-
-    article.appendChild(header);
-    article.appendChild(pCuenta);
-    article.appendChild(pMeta);
-    article.appendChild(boton);
-    li.appendChild(article);
-    contenedor.appendChild(li);
+    const claseBadge = sesion.dentroPlan ? 'badge--success' : 'badge--warning';
+    const tarjeta = crearTarjetaSesion(sesion, listaCuentas, sesion.resultado, claseBadge, sesion.resumen);
+    contenedor.appendChild(tarjeta);
   });
 }
 
+export function pintarSesionesFueraPlan(listaSesiones, listaCuentas){
+  const contenedor = document.querySelector('#listado-fuera-plan');
+  const contador = document.querySelector('#contador-fuera-plan');
+  // Decisión de producto: filtramos por ruptura completa del plan (dentroPlan === false) y no por infracciones > 0, ya que puede haber infracciones menores sin abandonar el plan.
+  const fueraDePlan = listaSesiones.filter(function (s) {
+    return s.dentroPlan === false;
+  });
+
+  contador.textContent = fueraDePlan.length + ' de ' + listaSesiones.length + ' sesiones';
+  contenedor.textContent = '';
+
+  if (fueraDePlan.length === 0) {
+    const aviso = document.createElement('li');
+    aviso.classList.add('card__meta');
+    aviso.textContent = 'No hay sesiones fuera de plan registradas.';
+    contenedor.appendChild(aviso);
+    return;
+  }
+
+fueraDePlan.forEach(function (sesion) {
+  const textoBadge = 'Infracciones: ' + sesion.infracciones;
+  const tarjeta = crearTarjetaSesion(sesion, listaCuentas, textoBadge, 'badge--warning', '');
+  contenedor.appendChild(tarjeta);
+});
+}
 export function configurarMenu() {
   const disparadores = document.querySelectorAll('[data-seccion]');
   const enlacesNav = document.querySelectorAll('.main-nav__link');

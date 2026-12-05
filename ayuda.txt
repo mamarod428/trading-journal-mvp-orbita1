@@ -1,0 +1,5 @@
+GUÍA RÁPIDA DE USO · TRADING JOURNAL
+
+1. Control de disciplina: registra cada sesión indicando si respetaste tu plan operativo y el número de infracciones cometidas.
+2. Gestión de riesgo: vigila el Drawdown Máximo Restante en el Dashboard antes de iniciar la operativa diaria.
+3. Histórico: filtra y ordena tus sesiones para detectar patrones de error tras noticias o sobreoperativa.

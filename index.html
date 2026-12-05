@@ -68,6 +68,12 @@
         <h2 id="title-diario">Diario de sesiones</h2>
         <p class="view__subtitle">Sección enlazada en el menú para el registro diario de operaciones.</p>
       </header>
+      
+      <section class="card o-stack" aria-labelledby="titulo-fuera-plan">
+        <h3 id="titulo-fuera-plan" class="card__title">Sesiones fuera de plan</h3>
+        <p id="contador-fuera-plan" class="card__meta"></p>
+        <div id="listado-fuera-plan" class="o-stack"></div>
+      </section>
 
       <article class="card o-stack">
         <h3 class="card__title">Nuevo registro operativo</h3>
@@ -142,6 +148,7 @@
             <button class="button" id="btn-guardar-usuario" type="submit">Guardar usuario</button>
             <button class="button button--secondary" id="btn-cancelar-edicion" type="button" hidden>Cancelar edición</button>
           </div>
+          <p class="card__meta" id="estado-registro" role="status" aria-live="polite"></p>
         </form>
       </article>
 
@@ -215,7 +222,13 @@
           <div class="o-cluster">
             <button class="button" type="submit">Enviar mensaje</button>
           </div>
+          <p class="card__meta" id="estado-contacto" role="status" aria-live="polite"></p>
         </form>
+      </article>
+
+      <article class="card o-stack" aria-labelledby="title-guia-ayuda">
+        <h3 class="card__title" id="title-guia-ayuda">Guía de ayuda operativa</h3>
+        <pre class="card__meta" id="texto-ayuda" style="white-space: pre-wrap; font-family: inherit;"></pre>
       </article>
 
       <section class="o-stack" aria-labelledby="title-mensajes">

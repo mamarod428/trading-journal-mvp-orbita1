@@ -1,67 +1,61 @@
+const URL_API = 'http://localhost:3000';
 const CLAVE_RECUERDO_CONTACTO = 'orbita_recuerdo_contacto';
 const DIAS_CADUCIDAD_CONTACTO = 7;
 
-function guardarColeccion(coleccion, datos) {
-  localStorage.setItem(coleccion, JSON.stringify(datos));
-}
+export async function obtenerTodos(coleccion, parametros = null) {
+  const query = parametros && parametros.toString() ? '?' + parametros.toString() : '';
+  const respuesta = await fetch(URL_API + '/' + coleccion + query);
 
-export function obtenerTodos(coleccion) {
-  const texto = localStorage.getItem(coleccion);
-  if (!texto) {
-    return [];
+  if (!respuesta.ok) {
+    throw new Error('Error ' + respuesta.status + ' al obtener ' + coleccion);
   }
-  return JSON.parse(texto);
+  return respuesta.json();
 }
 
-export function obtenerPorId(coleccion, id) {
-  const lista = obtenerTodos(coleccion);
-  const idBuscado = Number(id);
-  const encontrado = lista.find(function (item) {
-    return item.id === idBuscado;
-  });
-  return encontrado || null;
+export async function obtenerPorId(coleccion, id) {
+  const respuesta = await fetch(URL_API + '/' + coleccion + '/' + id);
+
+  if (!respuesta.ok) {
+    throw new Error('Error ' + respuesta.status + ' al obtener ' + coleccion + '/' + id);
+  }
+  return respuesta.json();
 }
 
-export function crear(coleccion, dato) {
-  const lista = obtenerTodos(coleccion);
-  const nuevoRegistro = Object.assign({ id: Date.now() }, dato);
-  lista.push(nuevoRegistro);
-  guardarColeccion(coleccion, lista);
-  return nuevoRegistro;
-}
-
-export function actualizar(coleccion, id, dato) {
-  const lista = obtenerTodos(coleccion);
-  const idBuscado = Number(id);
-  let actualizado = null;
-
-  const nuevaLista = lista.map(function (item) {
-    if (item.id === idBuscado) {
-      actualizado = Object.assign({}, item, dato, { id: item.id });
-      return actualizado;
-    }
-    return item;
+export async function crear(coleccion, dato) {
+  const respuesta = await fetch(URL_API + '/' + coleccion, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dato)
   });
 
-  if (actualizado) {
-    guardarColeccion(coleccion, nuevaLista);
+  if (!respuesta.ok) {
+    throw new Error('Error ' + respuesta.status + ' al crear en ' + coleccion);
   }
-  return actualizado;
+  return respuesta.json();
 }
 
-export function borrar(coleccion, id) {
-  const lista = obtenerTodos(coleccion);
-  const idBuscado = Number(id);
-  const nuevaLista = lista.filter(function (item) {
-    return item.id !== idBuscado;
+export async function actualizar(coleccion, id, dato, parcial = false) {
+  const respuesta = await fetch(URL_API + '/' + coleccion + '/' + id, {
+    method: parcial ? 'PATCH' : 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dato)
   });
 
-  if (nuevaLista.length === lista.length) {
-    return false;
+  if (!respuesta.ok) {
+    throw new Error('Error ' + respuesta.status + ' al actualizar ' + coleccion + '/' + id);
   }
+  return respuesta.json();
+}
 
-  guardarColeccion(coleccion, nuevaLista);
-  return true;
+export async function borrar(coleccion, id) {
+  const respuesta = await fetch(URL_API + '/' + coleccion + '/' + id, {
+    method: 'DELETE'
+  });
+
+  if (!respuesta.ok) {
+    throw new Error('Error ' + respuesta.status + ' al borrar en ' + coleccion + '/' + id);
+  }
+  return respuesta.json();
 }
 
 /* Guarda el último nombre y correo de contacto con fecha de caducidad en milisegundos */
