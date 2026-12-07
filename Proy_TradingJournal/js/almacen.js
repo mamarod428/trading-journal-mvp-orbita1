@@ -84,3 +84,25 @@ export function obtenerRecuerdoContacto() {
 
   return registro;
 }
+
+const CLAVE_SESION_USUARIO = 'orbita_sesion_activa';
+
+export function iniciarSesionActiva(usuario) {
+  const sesion = {
+    id: usuario.id,
+    nombre: usuario.nombre,
+    correo: usuario.correo,
+    cuentaLabel: 'Axi Select · Fase Incubation'
+  };
+  sessionStorage.setItem(CLAVE_SESION_USUARIO, JSON.stringify(sesion));
+  return sesion;
+}
+
+export function obtenerSesionActiva() {
+  const texto = sessionStorage.getItem(CLAVE_SESION_USUARIO);
+  return texto ? JSON.parse(texto) : null;
+}
+
+export function cerrarSesionActiva() {
+  sessionStorage.removeItem(CLAVE_SESION_USUARIO);
+}

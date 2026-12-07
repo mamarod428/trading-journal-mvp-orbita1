@@ -1,5 +1,5 @@
 /* Conecta el DOM con la capa de validación (validacion.js)
- * y la capa de persistencia en localStorage (almacen.js).
+ * y la capa de persistencia REST / almacenamiento web (almacen.js).
  */
 import {
   obtenerTodos,
@@ -8,7 +8,10 @@ import {
   actualizar,
   borrar,
   guardarRecuerdoContacto,
-  obtenerRecuerdoContacto
+  obtenerRecuerdoContacto,
+  iniciarSesionActiva,
+  obtenerSesionActiva,
+  cerrarSesionActiva
 } from './almacen.js';
 import {
   validarObligatorio,
@@ -21,7 +24,6 @@ import {
   validarLongitudTexto
 } from './validacion.js';
 
-/* Claves independientes en localStorage para cada colección de datos */
 const COLECCION_USUARIOS = 'usuarios';
 const COLECCION_MENSAJES = 'mensajes';
 
@@ -45,7 +47,141 @@ function mostrarError(campo, idParrafoError, mensaje) {
   }
 }
 
+/* 0. INICIO DE SESIÓN SIMULADO (sessionStorage + json-server) */
+
+function validarNombreLogin() {
+  const campo = document.querySelector('#login-nombre');
+  const error = validarLongitudTexto(campo.value, 3, 40, true);
+  mostrarError(campo, '#err-login-nombre', error);
+  return error === null;
+}
+
+function validarCorreoLogin() {
+  const campo = document.querySelector('#login-correo');
+  const error = validarEmail(campo.value, true);
+  mostrarError(campo, '#err-login-correo', error);
+  return error === null;
+}
+
+function limpiarErroresLogin() {
+  mostrarError(document.querySelector('#login-nombre'), '#err-login-nombre', null);
+  mostrarError(document.querySelector('#login-correo'), '#err-login-correo', null);
+}
+
+function sincronizarInterfazSesion() {
+  const sesion = obtenerSesionActiva();
+  const btnPerfil = document.querySelector('#btn-perfil');
+  const nombreEl = document.querySelector('#usuario-activo-nombre');
+  const cuentaEl = document.querySelector('#usuario-activo-cuenta');
+  const btnCerrar = document.querySelector('#btn-cerrar-sesion');
+  const formLogin = document.querySelector('#form-login');
+  const infoSesion = document.querySelector('#info-sesion-activa');
+  const textoSesion = document.querySelector('#texto-sesion-activa');
+  const badgeSesion = document.querySelector('#badge-sesion-activa');
+
+  if (sesion) {
+    if (btnPerfil) { btnPerfil.textContent = sesion.nombre; }
+    if (nombreEl) { nombreEl.textContent = sesion.nombre; }
+    if (cuentaEl) { cuentaEl.textContent = sesion.cuentaLabel; }
+    if (btnCerrar) { btnCerrar.hidden = false; }
+    if (formLogin) { formLogin.hidden = true; }
+    if (infoSesion) { infoSesion.hidden = false; }
+    if (badgeSesion) { badgeSesion.hidden = false; }
+    if (textoSesion) {
+      textoSesion.textContent = 'Sesión iniciada como ' + sesion.nombre + ' (' + sesion.correo + '). Puedes editar y borrar registros.';
+    }
+  } else {
+    if (btnPerfil) { btnPerfil.textContent = 'Usuario'; }
+    if (nombreEl) { nombreEl.textContent = 'Invitado'; }
+    if (cuentaEl) { cuentaEl.textContent = 'Sin sesión activa'; }
+    if (btnCerrar) { btnCerrar.hidden = true; }
+    if (formLogin) { formLogin.hidden = false; }
+    if (infoSesion) { infoSesion.hidden = true; }
+    if (badgeSesion) { badgeSesion.hidden = true; }
+    if (textoSesion) { textoSesion.textContent = ''; }
+  }
+}
+
+export function configurarSesionUsuario() {
+  const formLogin = document.querySelector('#form-login');
+  const inputNombre = document.querySelector('#login-nombre');
+  const inputCorreo = document.querySelector('#login-correo');
+  const btnCerrar = document.querySelector('#btn-cerrar-sesion');
+
+  if (inputNombre) {
+    inputNombre.addEventListener('blur', validarNombreLogin);
+    inputNombre.addEventListener('input', function () {
+      if (inputNombre.getAttribute('aria-invalid') === 'true') {
+        validarNombreLogin();
+      }
+    });
+  }
+
+  if (inputCorreo) {
+    inputCorreo.addEventListener('blur', validarCorreoLogin);
+    inputCorreo.addEventListener('input', function () {
+      if (inputCorreo.getAttribute('aria-invalid') === 'true') {
+        validarCorreoLogin();
+      }
+    });
+  }
+
+  if (formLogin) {
+    formLogin.addEventListener('submit', async function (evento) {
+      evento.preventDefault();
+      mostrarEstadoFormulario('#estado-login', '');
+
+      const nombreOk = validarNombreLogin();
+      const correoOk = validarCorreoLogin();
+
+      if (!nombreOk) { inputNombre.focus(); return; }
+      if (!correoOk) { inputCorreo.focus(); return; }
+
+      const parametros = new URLSearchParams();
+      parametros.set('nombre', inputNombre.value.trim());
+      parametros.set('correo', inputCorreo.value.trim());
+
+      try {
+        mostrarEstadoFormulario('#estado-login', 'Comprobando credenciales...');
+        const encontrados = await obtenerTodos(COLECCION_USUARIOS, parametros);
+
+        if (encontrados.length === 0) {
+          mostrarEstadoFormulario('#estado-login', 'Acceso denegado: no existe ningún usuario con ese nombre y correo.');
+          return;
+        }
+
+        iniciarSesionActiva(encontrados[0]);
+        formLogin.reset();
+        limpiarErroresLogin();
+        mostrarEstadoFormulario('#estado-login', '');
+        sincronizarInterfazSesion();
+        await pintarUsuarios();
+        await pintarMensajes();
+      } catch (error) {
+        mostrarEstadoFormulario('#estado-login', 'Error al comprobar el acceso: ' + error.message);
+      }
+    });
+  }
+
+  if (btnCerrar) {
+    btnCerrar.addEventListener('click', async function () {
+      cerrarSesionActiva();
+      sincronizarInterfazSesion();
+      mostrarEstadoFormulario('#estado-login', 'Sesión cerrada correctamente.');
+      await pintarUsuarios();
+      await pintarMensajes();
+    });
+  }
+
+  sincronizarInterfazSesion();
+}
+
 /* 1. REGISTRO Y CRUD DE USUARIOS */
+
+function esModoEdicionUsuario() {
+  const campoId = document.querySelector('#reg-id');
+  return campoId && campoId.value.trim() !== '';
+}
 
 function validarNombreUsuario() {
   const campo = document.querySelector('#reg-nombre');
@@ -63,7 +199,8 @@ function validarCorreoUsuario() {
 
 function validarPasswordUsuario() {
   const campo = document.querySelector('#reg-password');
-  const error = validarContrasena(campo.value, 8);
+  const obligatoria = !esModoEdicionUsuario();
+  const error = validarContrasena(campo.value, 8, obligatoria);
   mostrarError(campo, '#err-reg-password', error);
   return error === null;
 }
@@ -71,7 +208,8 @@ function validarPasswordUsuario() {
 function validarPassword2Usuario() {
   const campo = document.querySelector('#reg-password2');
   const pass1 = document.querySelector('#reg-password').value;
-  const error = validarRepetirContrasena(campo.value, pass1);
+  const obligatoria = !esModoEdicionUsuario();
+  const error = validarRepetirContrasena(campo.value, pass1, obligatoria);
   mostrarError(campo, '#err-reg-password2', error);
   return error === null;
 }
@@ -110,7 +248,7 @@ function cancelarEdicionUsuario() {
   limpiarErroresUsuario();
 }
 
-/* Rellena el formulario con un usuario existente para actualizarlo (sin precargar contraseña) */
+/* Rellena el formulario con un usuario existente para actualizarlo (contraseña opcional) */
 function cargarUsuarioParaEditar(usuario) {
   limpiarErroresUsuario();
   document.querySelector('#reg-id').value = String(usuario.id);
@@ -127,7 +265,7 @@ function cargarUsuarioParaEditar(usuario) {
   document.querySelector('#reg-nombre').focus();
 }
 
-/* Lee los usuarios guardados en localStorage y construye sus tarjetas en el DOM */
+/* Lee los usuarios del servidor REST y construye sus tarjetas en el DOM */
 export async function pintarUsuarios() {
   const contenedor = document.querySelector('#listado-usuarios');
   contenedor.textContent = '';
@@ -149,7 +287,10 @@ export async function pintarUsuarios() {
       return;
     }
 
+    const sesionActual = obtenerSesionActiva();
+
     usuarios.forEach(function (usuario) {
+      const esActivo = sesionActual && String(sesionActual.id) === String(usuario.id);
       const li = document.createElement('li');
       const article = document.createElement('article');
       article.classList.add('card', 'o-stack');
@@ -163,7 +304,7 @@ export async function pintarUsuarios() {
 
       const badge = document.createElement('span');
       badge.classList.add('badge', 'badge--success');
-      badge.textContent = 'Activo';
+      badge.textContent = esActivo ? 'Sesión actual' : 'Activo';
 
       header.appendChild(titulo);
       header.appendChild(badge);
@@ -176,50 +317,64 @@ export async function pintarUsuarios() {
       pFecha.classList.add('card__meta');
       pFecha.textContent = 'Nacimiento: ' + usuario.fechaNacimiento;
 
-      const grupoBotones = document.createElement('div');
-      grupoBotones.classList.add('o-cluster');
-
-      const btnEditar = document.createElement('button');
-      btnEditar.type = 'button';
-      btnEditar.classList.add('button', 'button--secondary');
-      btnEditar.textContent = 'Editar';
-      btnEditar.addEventListener('click', async function () {
-        try {
-          const encontrado = await obtenerPorId(COLECCION_USUARIOS, usuario.id);
-          if (encontrado) {
-            cargarUsuarioParaEditar(encontrado);
-          }
-        } catch (error) {
-          mostrarEstadoFormulario('#estado-registro', 'Error al cargar usuario: ' + error.message);
-        }
-      });
-
-      const btnBorrar = document.createElement('button');
-      btnBorrar.type = 'button';
-      btnBorrar.classList.add('button', 'button--danger');
-      btnBorrar.textContent = 'Borrar';
-      btnBorrar.addEventListener('click', async function () {
-        if (!confirm('¿Seguro que quieres eliminar este usuario?')) {
-          return;
-        }
-        try {
-          await borrar(COLECCION_USUARIOS, usuario.id);
-          if (Number(document.querySelector('#reg-id').value) === usuario.id) {
-            cancelarEdicionUsuario();
-          }
-          await pintarUsuarios();
-        } catch (error) {
-          mostrarEstadoFormulario('#estado-registro', 'Error al borrar usuario: ' + error.message);
-        }
-      });
-
-      grupoBotones.appendChild(btnEditar);
-      grupoBotones.appendChild(btnBorrar);
-
       article.appendChild(header);
       article.appendChild(pCorreo);
       article.appendChild(pFecha);
-      article.appendChild(grupoBotones);
+
+      if (sesionActual) {
+        const grupoBotones = document.createElement('div');
+        grupoBotones.classList.add('o-cluster');
+
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.classList.add('button', 'button--secondary');
+        btnEditar.textContent = 'Editar';
+        btnEditar.addEventListener('click', async function () {
+          try {
+            const encontrado = await obtenerPorId(COLECCION_USUARIOS, usuario.id);
+            if (encontrado) {
+              cargarUsuarioParaEditar(encontrado);
+            }
+          } catch (error) {
+            mostrarEstadoFormulario('#estado-registro', 'Error al cargar usuario: ' + error.message);
+          }
+        });
+
+        const btnBorrar = document.createElement('button');
+        btnBorrar.type = 'button';
+        btnBorrar.classList.add('button', 'button--danger');
+        btnBorrar.textContent = 'Borrar';
+        btnBorrar.addEventListener('click', async function () {
+          if (!confirm('¿Seguro que quieres eliminar este usuario?')) {
+            return;
+          }
+          try {
+            await borrar(COLECCION_USUARIOS, usuario.id);
+            if (String(document.querySelector('#reg-id').value) === String(usuario.id)) {
+              cancelarEdicionUsuario();
+            }
+            if (String(sesionActual.id) === String(usuario.id)) {
+              cerrarSesionActiva();
+              sincronizarInterfazSesion();
+            }
+            mostrarEstadoFormulario('#estado-registro', 'Usuario eliminado correctamente.');
+            await pintarUsuarios();
+            await pintarMensajes();
+          } catch (error) {
+            mostrarEstadoFormulario('#estado-registro', 'Error al borrar usuario: ' + error.message);
+          }
+        });
+
+        grupoBotones.appendChild(btnEditar);
+        grupoBotones.appendChild(btnBorrar);
+        article.appendChild(grupoBotones);
+      } else {
+        const aviso = document.createElement('p');
+        aviso.classList.add('card__meta');
+        aviso.textContent = 'Inicia sesión para editar o eliminar usuarios.';
+        article.appendChild(aviso);
+      }
+
       li.appendChild(article);
       contenedor.appendChild(li);
     });
@@ -303,7 +458,7 @@ export function configurarFormularioRegistro() {
     if (!fechaOk) { inputFecha.focus(); return; }
     if (!condOk) { inputCondiciones.focus(); return; }
 
-    const idEdicion = document.querySelector('#reg-id').value;
+    const idEdicion = document.querySelector('#reg-id').value.trim();
     const datosUsuario = {
       nombre: inputNombre.value.trim(),
       correo: inputCorreo.value.trim(),
@@ -314,7 +469,12 @@ export function configurarFormularioRegistro() {
     try {
       mostrarEstadoFormulario('#estado-registro', 'Guardando usuario...');
       if (idEdicion !== '') {
-        await actualizar(COLECCION_USUARIOS, Number(idEdicion), datosUsuario);
+        const actualizado = await actualizar(COLECCION_USUARIOS, idEdicion, datosUsuario, true);
+        const sesion = obtenerSesionActiva();
+        if (sesion && String(sesion.id) === String(idEdicion)) {
+          iniciarSesionActiva(actualizado);
+          sincronizarInterfazSesion();
+        }
       } else {
         await crear(COLECCION_USUARIOS, datosUsuario);
       }
@@ -328,6 +488,7 @@ export function configurarFormularioRegistro() {
     }
   });
 }
+
 /* 2. CONTACTO Y MENSAJES ENVIADOS */
 
 function validarNombreContacto() {
@@ -381,7 +542,7 @@ function limpiarErroresContacto() {
   mostrarError(document.querySelector('#con-mensaje'), '#err-con-mensaje', null);
 }
 
-/* Lee los mensajes del servidor y construye las tarjetas con su botón de borrado */
+/* Lee los mensajes del servidor y construye las tarjetas con borrado condicional según sesión */
 export async function pintarMensajes() {
   const contenedor = document.querySelector('#listado-mensajes');
   contenedor.textContent = '';
@@ -402,6 +563,8 @@ export async function pintarMensajes() {
       contenedor.appendChild(liVacio);
       return;
     }
+
+    const sesionActual = obtenerSesionActiva();
 
     mensajes.forEach(function (msg) {
       const li = document.createElement('li');
@@ -435,31 +598,40 @@ export async function pintarMensajes() {
       const pMensaje = document.createElement('p');
       pMensaje.textContent = msg.mensaje;
 
-      const grupoBotones = document.createElement('div');
-      grupoBotones.classList.add('o-cluster');
-
-      const btnBorrar = document.createElement('button');
-      btnBorrar.type = 'button';
-      btnBorrar.classList.add('button', 'button--danger');
-      btnBorrar.textContent = 'Borrar';
-      btnBorrar.addEventListener('click', async function () {
-        if (!confirm('¿Seguro que quieres borrar este mensaje?')) {
-          return;
-        }
-        try {
-          await borrar(COLECCION_MENSAJES, msg.id);
-          await pintarMensajes();
-        } catch (error) {
-          mostrarEstadoFormulario('#estado-contacto', 'Error al borrar mensaje: ' + error.message);
-        }
-      });
-
-      grupoBotones.appendChild(btnBorrar);
-
       article.appendChild(header);
       article.appendChild(pRemitente);
       article.appendChild(pMensaje);
-      article.appendChild(grupoBotones);
+
+      if (sesionActual) {
+        const grupoBotones = document.createElement('div');
+        grupoBotones.classList.add('o-cluster');
+
+        const btnBorrar = document.createElement('button');
+        btnBorrar.type = 'button';
+        btnBorrar.classList.add('button', 'button--danger');
+        btnBorrar.textContent = 'Borrar';
+        btnBorrar.addEventListener('click', async function () {
+          if (!confirm('¿Seguro que quieres borrar este mensaje?')) {
+            return;
+          }
+          try {
+            await borrar(COLECCION_MENSAJES, msg.id);
+            mostrarEstadoFormulario('#estado-contacto', 'Mensaje eliminado correctamente.');
+            await pintarMensajes();
+          } catch (error) {
+            mostrarEstadoFormulario('#estado-contacto', 'Error al borrar mensaje: ' + error.message);
+          }
+        });
+
+        grupoBotones.appendChild(btnBorrar);
+        article.appendChild(grupoBotones);
+      } else {
+        const aviso = document.createElement('p');
+        aviso.classList.add('card__meta');
+        aviso.textContent = 'Inicia sesión para borrar mensajes.';
+        article.appendChild(aviso);
+      }
+
       li.appendChild(article);
       contenedor.appendChild(li);
     });
