@@ -15,6 +15,9 @@ import {
   configurarFormularioContacto
 } from './formularios.js';
 
+let cuentasCargadas = [];
+let temporizadorBusqueda = null;
+
 function mostrarEstadoContenedor(selector, texto, esError = false) {
   const contenedor = document.querySelector(selector);
   if (!contenedor) {
@@ -28,6 +31,52 @@ function mostrarEstadoContenedor(selector, texto, esError = false) {
   }
   aviso.textContent = texto;
   contenedor.appendChild(aviso);
+}
+
+async function filtrarYOrdenarSesiones() {
+  const texto = document.querySelector('#busqueda-sesiones').value.trim();
+  const plan = document.querySelector('#filtro-plan').value;
+  const orden = document.querySelector('#orden-sesiones').value;
+
+  const parametros = new URLSearchParams();
+
+  if (texto !== '') {
+    parametros.set('q', texto);
+  }
+  if (plan !== '') {
+    parametros.set('dentroPlan', plan);
+  }
+
+  const partesOrden = orden.split('-');
+  parametros.set('_sort', partesOrden[0]);
+  parametros.set('_order', partesOrden[1]);
+
+  mostrarEstadoContenedor('#listado-sesiones', 'Buscando sesiones...');
+
+  try {
+    const sesionesFiltradas = await obtenerTodos('sesiones', parametros);
+    pintarListadoSesiones(sesionesFiltradas, cuentasCargadas);
+  } catch (error) {
+    mostrarEstadoContenedor(
+      '#listado-sesiones',
+      'Error al filtrar sesiones: ' + error.message,
+      true
+    );
+  }
+}
+
+function configurarFiltrosHistorico() {
+  const inputBusqueda = document.querySelector('#busqueda-sesiones');
+  const selectPlan = document.querySelector('#filtro-plan');
+  const selectOrden = document.querySelector('#orden-sesiones');
+
+  inputBusqueda.addEventListener('input', function () {
+    clearTimeout(temporizadorBusqueda);
+    temporizadorBusqueda = setTimeout(filtrarYOrdenarSesiones, 300);
+  });
+
+  selectPlan.addEventListener('change', filtrarYOrdenarSesiones);
+  selectOrden.addEventListener('change', filtrarYOrdenarSesiones);
 }
 
 async function cargarAyuda() {
@@ -53,6 +102,7 @@ async function iniciarAplicacion() {
   configurarDialogo();
   configurarFormularioRegistro();
   configurarFormularioContacto();
+  configurarFiltrosHistorico();
 
   mostrarEstadoContenedor('#resumen-metricas', 'Cargando métricas...');
   mostrarEstadoContenedor('#listado-sesiones', 'Cargando sesiones...');
@@ -61,18 +111,19 @@ async function iniciarAplicacion() {
   try {
     const cuentas = await obtenerTodos('cuentas');
     const sesiones = await obtenerTodos('sesiones');
+    cuentasCargadas = cuentas;
 
     pintarResumenDashboard(sesiones, cuentas);
     pintarCalendario(sesiones, cuentas);
     pintarRendimiento(sesiones);
-    pintarListadoSesiones(sesiones, cuentas);
+    await filtrarYOrdenarSesiones();
     pintarSesionesFueraPlan(sesiones, cuentas);
   } catch (error) {
-  const msgError = 'No se pudo conectar con el servidor (' + error.message + ').';
-  mostrarEstadoContenedor('#resumen-metricas', msgError, true);
-  mostrarEstadoContenedor('#listado-sesiones', msgError, true);
-  mostrarEstadoContenedor('#listado-fuera-plan', msgError, true);
-}
+    const msgError = 'No se pudo conectar con el servidor (' + error.message + ').';
+    mostrarEstadoContenedor('#resumen-metricas', msgError, true);
+    mostrarEstadoContenedor('#listado-sesiones', msgError, true);
+    mostrarEstadoContenedor('#listado-fuera-plan', msgError, true);
+  }
 
   await pintarUsuarios();
   await pintarMensajes();

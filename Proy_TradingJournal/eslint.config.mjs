@@ -10,7 +10,10 @@ export default [
         console: 'readonly',
         fetch: "readonly",
         localStorage: 'readonly',
-        confirm: 'readonly'
+        confirm: 'readonly',
+        URLSearchParams: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly'
       }
     },
     rules: {

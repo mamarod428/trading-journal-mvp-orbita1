@@ -82,15 +82,42 @@
     </section>
 
     <!-- Pantalla 3: Histórico -->
-    <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" hidden>
-      <header class="o-stack">
-        <h2 id="title-historico">Histórico de sesiones</h2>
-        <p class="view__subtitle">Pulsa una sesión del listado para abrir su ficha completa.</p>
-      </header>
+        <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" hidden>
+          <header class="o-stack">
+            <h2 id="title-historico">Histórico de sesiones</h2>
+            <p class="view__subtitle">Filtra por disciplina, busca por notas o cambia el orden cronológico.</p>
+          </header>
 
-      <ul id="listado-sesiones" class="o-grid" role="list"></ul>
-    </section>
+          <article class="card o-stack" aria-label="Controles de búsqueda y filtrado">
+            <div class="o-grid">
+              <div class="form-field">
+                <label class="form-field__label" for="busqueda-sesiones">Buscar sesión</label>
+                <input class="form-field__input" id="busqueda-sesiones" type="search" placeholder="Ej. noticias, overtrading, stop...">
+              </div>
 
+              <div class="form-field">
+                <label class="form-field__label" for="filtro-plan">Estado del plan</label>
+                <select class="form-field__input" id="filtro-plan">
+                  <option value="">Todas las sesiones</option>
+                  <option value="true">Dentro del plan</option>
+                  <option value="false">Con infracción</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label class="form-field__label" for="orden-sesiones">Ordenar por</label>
+                <select class="form-field__input" id="orden-sesiones">
+                  <option value="fecha-desc">Fecha (más reciente)</option>
+                  <option value="fecha-asc">Fecha (más antigua)</option>
+                  <option value="infracciones-desc">Más infracciones</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <ul id="listado-sesiones" class="o-grid" role="list"></ul>
+        </section>
+        
     <!-- Pantalla 4: Usuarios (Registro + CRUD) -->
     <section id="sec-usuarios" class="view o-stack" aria-labelledby="title-usuarios" hidden>
       <header class="o-stack">
