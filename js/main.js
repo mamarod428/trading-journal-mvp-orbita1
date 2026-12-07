@@ -11,6 +11,7 @@ import {
 import {
   pintarUsuarios,
   configurarFormularioRegistro,
+  configurarSesionUsuario,
   pintarMensajes,
   configurarFormularioContacto
 } from './formularios.js';
@@ -100,6 +101,7 @@ async function cargarAyuda() {
 async function iniciarAplicacion() {
   configurarMenu();
   configurarDialogo();
+  configurarSesionUsuario();
   configurarFormularioRegistro();
   configurarFormularioContacto();
   configurarFiltrosHistorico();

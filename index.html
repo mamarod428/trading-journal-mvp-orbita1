@@ -6,6 +6,9 @@
   <meta name="color-scheme" content="light dark">
   <title>Diario de Trading</title>
   <meta name="description" content="Diario cuantitativo de trading, control de disciplina operativa y análisis de rendimiento.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
@@ -26,9 +29,26 @@
           </li>
         </ul>
       </nav>
-      <div class="o-cluster">
-        <button class="button" id="btn-ir-diario" type="button" data-seccion="sec-diario">+ Registrar sesión</button>
-        <button class="button button--secondary" type="button" data-seccion="sec-usuarios">Usuario</button>
+
+      <div class="navbar__actions o-cluster">
+        <button class="button button--secondary" id="btn-tema" type="button" aria-pressed="false">Tema</button>
+        <button class="button button--secondary" id="btn-perfil" type="button" popovertarget="menu-usuario">Usuario</button>
+
+        <div class="user-menu o-stack" id="menu-usuario" popover>
+          <div class="user-menu__header">
+            <p class="user-menu__name" id="usuario-activo-nombre">Invitado</p>
+            <p class="user-menu__plan" id="usuario-activo-cuenta">Sin sesión activa</p>
+          </div>
+          <ul class="user-menu__list o-stack" role="list">
+            <li>
+              <button class="user-menu__link" type="button" data-seccion="sec-usuarios" popovertarget="menu-usuario" popovertargetaction="hide">Ajustes de perfil y usuarios</button>
+            </li>
+            <li>
+              <button class="user-menu__link" type="button" data-seccion="sec-contacto" popovertarget="menu-usuario" popovertargetaction="hide">Soporte y límites de riesgo</button>
+            </li>
+          </ul>
+          <button class="button button--secondary user-menu__logout" id="btn-cerrar-sesion" type="button" hidden>Cerrar sesión</button>
+        </div>
       </div>
     </div>
   </header>
@@ -46,15 +66,22 @@
       <div class="o-bento">
         <article class="card o-stack">
           <header class="card__header">
-            <h2 class="card__title">Calendario</h2>
+            <div class="o-stack">
+              <h2 class="card__title" id="calendario-mes-titulo">Diario de Sesiones</h2>
+              <p class="card__meta">Pulsa un día operado para ver la ficha completa.</p>
+            </div>
+            <button class="button button--pill" id="btn-ir-diario" type="button" data-seccion="sec-diario">+ Registrar sesión</button>
           </header>
-          <p class="card__meta">Pulsa un día operado para ver la ficha completa de la sesión.</p>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
           <div id="calendario-dias" class="calendar-grid"></div>
         </article>
 
         <article class="card o-stack">
           <header class="card__header">
-            <h2 class="card__title">Rendimiento acumulado</h2>
+            <h2 class="card__title">Rendimiento acumulado (Equity)</h2>
           </header>
           <p class="card__meta">Evolución neta de las sesiones registradas en el periodo.</p>
           <div id="resumen-rendimiento" class="o-stack"></div>
@@ -68,11 +95,11 @@
         <h2 id="title-diario">Diario de sesiones</h2>
         <p class="view__subtitle">Sección enlazada en el menú para el registro diario de operaciones.</p>
       </header>
-      
+
       <section class="card o-stack" aria-labelledby="titulo-fuera-plan">
         <h3 id="titulo-fuera-plan" class="card__title">Sesiones fuera de plan</h3>
         <p id="contador-fuera-plan" class="card__meta"></p>
-        <div id="listado-fuera-plan" class="o-stack"></div>
+        <ul id="listado-fuera-plan" class="o-grid" role="list"></ul>
       </section>
 
       <article class="card o-stack">
@@ -82,48 +109,80 @@
     </section>
 
     <!-- Pantalla 3: Histórico -->
-        <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" hidden>
-          <header class="o-stack">
-            <h2 id="title-historico">Histórico de sesiones</h2>
-            <p class="view__subtitle">Filtra por disciplina, busca por notas o cambia el orden cronológico.</p>
-          </header>
+    <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" hidden>
+      <header class="o-stack">
+        <h2 id="title-historico">Histórico de sesiones</h2>
+        <p class="view__subtitle">Filtra por disciplina, busca por notas o cambia el orden cronológico.</p>
+      </header>
 
-          <article class="card o-stack" aria-label="Controles de búsqueda y filtrado">
-            <div class="o-grid">
-              <div class="form-field">
-                <label class="form-field__label" for="busqueda-sesiones">Buscar sesión</label>
-                <input class="form-field__input" id="busqueda-sesiones" type="search" placeholder="Ej. noticias, overtrading, stop...">
-              </div>
+      <article class="card o-stack" aria-label="Controles de búsqueda y filtrado">
+        <div class="o-grid">
+          <div class="form-field">
+            <label class="form-field__label" for="busqueda-sesiones">Buscar sesión</label>
+            <input class="form-field__input" id="busqueda-sesiones" type="search" placeholder="Ej. noticias, overtrading, stop...">
+          </div>
 
-              <div class="form-field">
-                <label class="form-field__label" for="filtro-plan">Estado del plan</label>
-                <select class="form-field__input" id="filtro-plan">
-                  <option value="">Todas las sesiones</option>
-                  <option value="true">Dentro del plan</option>
-                  <option value="false">Con infracción</option>
-                </select>
-              </div>
+          <div class="form-field">
+            <label class="form-field__label" for="filtro-plan">Estado del plan</label>
+            <select class="form-field__input" id="filtro-plan">
+              <option value="">Todas las sesiones</option>
+              <option value="true">Dentro del plan</option>
+              <option value="false">Con infracción</option>
+            </select>
+          </div>
 
-              <div class="form-field">
-                <label class="form-field__label" for="orden-sesiones">Ordenar por</label>
-                <select class="form-field__input" id="orden-sesiones">
-                  <option value="fecha-desc">Fecha (más reciente)</option>
-                  <option value="fecha-asc">Fecha (más antigua)</option>
-                  <option value="infracciones-desc">Más infracciones</option>
-                </select>
-              </div>
-            </div>
-          </article>
+          <div class="form-field">
+            <label class="form-field__label" for="orden-sesiones">Ordenar por</label>
+            <select class="form-field__input" id="orden-sesiones">
+              <option value="fecha-desc">Fecha (más reciente)</option>
+              <option value="fecha-asc">Fecha (más antigua)</option>
+              <option value="infracciones-desc">Más infracciones</option>
+            </select>
+          </div>
+        </div>
+      </article>
 
-          <ul id="listado-sesiones" class="o-grid" role="list"></ul>
-        </section>
-        
-    <!-- Pantalla 4: Usuarios (Registro + CRUD) -->
+      <ul id="listado-sesiones" class="o-grid" role="list"></ul>
+    </section>
+
+    <!-- Pantalla 4: Usuarios (Acceso + Registro + CRUD) -->
     <section id="sec-usuarios" class="view o-stack" aria-labelledby="title-usuarios" hidden>
       <header class="o-stack">
         <h2 id="title-usuarios">Usuarios</h2>
-        <p class="card__meta">¿Necesitas ayuda con tu cuenta o permisos? <a class="footer__link" href="#sec-contacto" data-seccion="sec-contacto">Contacta con soporte</a>.</p>
+        <p class="card__meta">¿Necesitas ayuda con tu cuenta o permisos? <a class="link" href="#sec-contacto" data-seccion="sec-contacto">Contacta con soporte</a>.</p>
       </header>
+
+      <article class="card o-stack" id="panel-login" aria-labelledby="title-login">
+        <header class="card__header">
+          <h3 class="card__title" id="title-login">Iniciar sesión</h3>
+          <span class="badge badge--success" id="badge-sesion-activa" hidden>Conectado</span>
+        </header>
+
+        <form id="form-login" class="form o-stack" novalidate>
+          <div class="o-grid">
+            <div class="form-field">
+              <label class="form-field__label" for="login-nombre">Nombre de usuario</label>
+              <input class="form-field__input" id="login-nombre" name="nombre" type="text" required minlength="3" maxlength="40" aria-describedby="err-login-nombre">
+              <p class="form-field__error" id="err-login-nombre" aria-live="polite"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="login-correo">Correo electrónico</label>
+              <input class="form-field__input" id="login-correo" name="correo" type="email" required aria-describedby="err-login-correo">
+              <p class="form-field__error" id="err-login-correo" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="o-cluster">
+            <button class="button" type="submit">Entrar</button>
+          </div>
+          <p class="card__meta" id="estado-login" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="info-sesion-activa" class="o-stack" hidden>
+          <p class="card__meta" id="texto-sesion-activa"></p>
+        </div>
+      </article>
 
       <article class="card o-stack">
         <h3 class="card__title" id="titulo-form-usuario">Registrar nuevo usuario</h3>
@@ -255,7 +314,7 @@
 
       <article class="card o-stack" aria-labelledby="title-guia-ayuda">
         <h3 class="card__title" id="title-guia-ayuda">Guía de ayuda operativa</h3>
-        <pre class="card__meta" id="texto-ayuda" style="white-space: pre-wrap; font-family: inherit;"></pre>
+        <pre class="card__meta card__meta--pre" id="texto-ayuda"></pre>
       </article>
 
       <section class="o-stack" aria-labelledby="title-mensajes">

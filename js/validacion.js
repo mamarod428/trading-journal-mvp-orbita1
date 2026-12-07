@@ -29,12 +29,12 @@ export function validarEmail(valor, esObligatorio) {
   return null;
 }
 
-export function validarContrasena(valor, minLongitud) {
+export function validarContrasena(valor, minLongitud, esObligatorio = true) {
   const texto = String(valor || '');
   const minimo = minLongitud || 8;
 
   if (texto.length === 0) {
-    return 'La contraseña es obligatoria.';
+    return esObligatorio ? 'La contraseña es obligatoria.' : null;
   }
   if (texto.length < minimo) {
     return 'La contraseña debe tener al menos ' + minimo + ' caracteres.';
@@ -48,12 +48,17 @@ export function validarContrasena(valor, minLongitud) {
   return null;
 }
 
-export function validarRepetirContrasena(valor, contrasenaOriginal) {
+export function validarRepetirContrasena(valor, contrasenaOriginal, esObligatorio = true) {
   const texto = String(valor || '');
+  const original = String(contrasenaOriginal || '');
+
+  if (texto.length === 0 && original.length === 0 && !esObligatorio) {
+    return null;
+  }
   if (texto.length === 0) {
     return 'Debes repetir la contraseña.';
   }
-  if (texto !== contrasenaOriginal) {
+  if (texto !== original) {
     return 'Las contraseñas no coinciden.';
   }
   return null;
