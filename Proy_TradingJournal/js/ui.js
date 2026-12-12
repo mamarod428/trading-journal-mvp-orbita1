@@ -211,12 +211,7 @@ function crearTarjetaSesion(sesion, listaCuentas) {
   );
   pResultado.textContent = formatearR(resultado);
 
-  const pCuenta = document.createElement('p');
-  pCuenta.classList.add('session-card__account');
-  pCuenta.textContent = cuenta ? cuenta.nombre : 'Sin cuenta';
-
   metricas.appendChild(pResultado);
-  metricas.appendChild(pCuenta);
 
   article.appendChild(header);
   article.appendChild(metricas);
@@ -231,6 +226,10 @@ function crearTarjetaSesion(sesion, listaCuentas) {
   const footer = document.createElement('footer');
   footer.classList.add('session-card__footer');
 
+  const pCuenta = document.createElement('p');
+  pCuenta.classList.add('session-card__account');
+  pCuenta.textContent = cuenta ? cuenta.nombre : 'Sin cuenta';
+
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.classList.add('button', 'button--ghost', 'session-card__action');
@@ -240,6 +239,7 @@ function crearTarjetaSesion(sesion, listaCuentas) {
     abrirDetalleSesion(sesion, listaCuentas);
   });
 
+  footer.appendChild(pCuenta);
   footer.appendChild(boton);
   article.appendChild(footer);
   li.appendChild(article);
@@ -786,6 +786,88 @@ export function pintarListadoSesiones(listaSesiones, listaCuentas) {
   });
 }
 
+function crearItemInfraccion(sesion, listaCuentas) {
+  const cuenta = buscarCuenta(listaCuentas, sesion.cuentaId);
+  const motivos = Array.isArray(sesion.motivos)
+    ? sesion.motivos
+        .map(function (motivo) { return String(motivo).trim(); })
+        .filter(function (motivo) { return motivo !== ''; })
+    : [];
+  const motivosVisibles = motivos.length > 0 ? motivos : ['Desvío del plan'];
+  const infracciones = Number(sesion.infracciones);
+  const total = infracciones > 0 ? infracciones : motivosVisibles.length;
+
+  const li = document.createElement('li');
+
+  const article = document.createElement('article');
+  article.classList.add('infraction-item');
+
+  const header = document.createElement('header');
+  header.classList.add('infraction-item__header');
+
+  const listaMotivos = document.createElement('ul');
+  listaMotivos.classList.add('infraction-item__reasons');
+  listaMotivos.setAttribute('aria-label', 'Motivos del desvío');
+  motivosVisibles.forEach(function (motivo) {
+    const itemMotivo = document.createElement('li');
+    itemMotivo.textContent = motivo;
+    listaMotivos.appendChild(itemMotivo);
+  });
+
+  const contador = document.createElement('span');
+  contador.classList.add('infraction-item__count');
+  contador.textContent = total === 1 ? '1 infracción' : total + ' infracciones';
+
+  header.appendChild(listaMotivos);
+  header.appendChild(contador);
+
+  const nota = document.createElement('p');
+  nota.classList.add('infraction-item__note');
+  nota.textContent = sesion.resumen
+    ? String(sesion.resumen)
+    : 'Sin nota registrada para esta jornada.';
+
+  const footer = document.createElement('footer');
+  footer.classList.add('infraction-item__footer');
+
+  const meta = document.createElement('div');
+  meta.classList.add('infraction-item__meta');
+
+  const fecha = document.createElement('time');
+  if (typeof sesion.fecha === 'string' && sesion.fecha.trim() !== '') {
+    fecha.setAttribute('datetime', sesion.fecha);
+  }
+  fecha.textContent = formatearFechaLarga(sesion.fecha);
+
+  const nombreCuenta = document.createElement('span');
+  nombreCuenta.textContent = cuenta ? cuenta.nombre : 'Sin cuenta';
+
+  const resultado = document.createElement('span');
+  resultado.classList.add('infraction-item__result');
+  resultado.textContent = formatearR(obtenerNumeroR(sesion));
+
+  meta.appendChild(fecha);
+  meta.appendChild(nombreCuenta);
+  meta.appendChild(resultado);
+
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.classList.add('button', 'button--ghost', 'session-card__action');
+  boton.textContent = 'Ver ficha';
+  boton.addEventListener('click', function () {
+    abrirDetalleSesion(sesion, listaCuentas);
+  });
+
+  footer.appendChild(meta);
+  footer.appendChild(boton);
+
+  article.appendChild(header);
+  article.appendChild(nota);
+  article.appendChild(footer);
+  li.appendChild(article);
+  return li;
+}
+
 export function pintarSesionesFueraPlan(listaSesiones, listaCuentas) {
   const contenedor = document.querySelector('#listado-fuera-plan');
   const contador = document.querySelector('#contador-fuera-plan');
@@ -805,7 +887,7 @@ export function pintarSesionesFueraPlan(listaSesiones, listaCuentas) {
   }
 
   fueraDePlan.forEach(function (sesion) {
-    contenedor.appendChild(crearTarjetaSesion(sesion, listaCuentas));
+    contenedor.appendChild(crearItemInfraccion(sesion, listaCuentas));
   });
 }
 

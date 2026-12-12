@@ -14,7 +14,9 @@ import {
   obtenerSesionActiva,
   esSesionDemo,
   obtenerDatosDemo,
-  cerrarSesionActiva
+  cerrarSesionActiva,
+  obtenerPlanEstrategia,
+  guardarPlanEstrategia
 } from './almacen.js';
 import {
   validarObligatorio,
@@ -265,6 +267,175 @@ export function configurarSesionUsuario() {
   }
 
   sincronizarInterfazSesion();
+}
+
+/* 0.b PLAN DE ESTRATEGIA (localStorage por perfil) */
+
+const CAMPOS_PLAN_ESTRATEGIA = [
+  { vista: '#est-ver-entrada', campo: '#est-entrada', clave: 'entrada' },
+  { vista: '#est-ver-salida', campo: '#est-salida', clave: 'salida' },
+  { vista: '#est-ver-invalidacion', campo: '#est-invalidacion', clave: 'invalidacion' }
+];
+
+let planEstrategiaPorDefecto = null;
+
+/* Guarda los textos iniciales del HTML para poder restaurarlos al cerrar sesión */
+function capturarPlanEstrategiaPorDefecto() {
+  if (planEstrategiaPorDefecto) {
+    return;
+  }
+
+  planEstrategiaPorDefecto = {};
+  CAMPOS_PLAN_ESTRATEGIA.forEach(function (item) {
+    const elemento = document.querySelector(item.vista);
+    planEstrategiaPorDefecto[item.clave] = elemento ? elemento.textContent.trim() : '';
+  });
+}
+
+function aplicarPlanEstrategiaLectura(plan) {
+  const valores = plan || planEstrategiaPorDefecto || {};
+  CAMPOS_PLAN_ESTRATEGIA.forEach(function (item) {
+    const elemento = document.querySelector(item.vista);
+    if (elemento) {
+      elemento.textContent = valores[item.clave] || '';
+    }
+  });
+}
+
+function limpiarErroresPlanEstrategia() {
+  CAMPOS_PLAN_ESTRATEGIA.forEach(function (item) {
+    const campo = document.querySelector(item.campo);
+    if (campo) {
+      campo.removeAttribute('aria-invalid');
+    }
+  });
+  mostrarEstadoFormulario('#estado-estrategia', '');
+}
+
+function mostrarLecturaPlanEstrategia() {
+  const lectura = document.querySelector('#estrategia-lectura');
+  const formulario = document.querySelector('#form-estrategia');
+  const btnEditar = document.querySelector('#btn-editar-estrategia');
+
+  if (formulario) { formulario.hidden = true; }
+  if (lectura) { lectura.hidden = false; }
+  if (btnEditar) { btnEditar.hidden = false; }
+}
+
+function abrirEdicionPlanEstrategia() {
+  const lectura = document.querySelector('#estrategia-lectura');
+  const formulario = document.querySelector('#form-estrategia');
+  const btnEditar = document.querySelector('#btn-editar-estrategia');
+
+  CAMPOS_PLAN_ESTRATEGIA.forEach(function (item) {
+    const campo = document.querySelector(item.campo);
+    const vista = document.querySelector(item.vista);
+    if (campo) {
+      campo.value = vista ? vista.textContent.trim() : '';
+      campo.removeAttribute('aria-invalid');
+    }
+  });
+
+  mostrarEstadoFormulario('#estado-estrategia', '');
+  if (lectura) { lectura.hidden = true; }
+  if (btnEditar) { btnEditar.hidden = true; }
+  if (formulario) { formulario.hidden = false; }
+
+  const primeraRegla = document.querySelector('#est-entrada');
+  if (primeraRegla) { primeraRegla.focus(); }
+}
+
+function cancelarEdicionPlanEstrategia() {
+  limpiarErroresPlanEstrategia();
+  mostrarLecturaPlanEstrategia();
+
+  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  if (btnEditar) { btnEditar.focus(); }
+}
+
+function validarReglasPlanEstrategia() {
+  const plan = {};
+  let primerVacio = null;
+
+  CAMPOS_PLAN_ESTRATEGIA.forEach(function (item) {
+    const campo = document.querySelector(item.campo);
+    const valor = campo ? campo.value.trim() : '';
+    plan[item.clave] = valor;
+
+    if (!campo) {
+      return;
+    }
+    if (valor === '') {
+      campo.setAttribute('aria-invalid', 'true');
+      if (!primerVacio) { primerVacio = campo; }
+    } else {
+      campo.removeAttribute('aria-invalid');
+    }
+  });
+
+  return { plan: plan, primerVacio: primerVacio };
+}
+
+function manejarEnvioPlanEstrategia(evento) {
+  evento.preventDefault();
+
+  const resultado = validarReglasPlanEstrategia();
+  if (resultado.primerVacio) {
+    mostrarEstadoFormulario(
+      '#estado-estrategia',
+      'Completa las tres reglas del plan antes de guardar.',
+      'error'
+    );
+    resultado.primerVacio.focus();
+    return;
+  }
+
+  if (!guardarPlanEstrategia(resultado.plan)) {
+    mostrarEstadoFormulario(
+      '#estado-estrategia',
+      'No se pudo guardar el plan en este navegador. Revisa el almacenamiento local.',
+      'error'
+    );
+    return;
+  }
+
+  aplicarPlanEstrategiaLectura(resultado.plan);
+  limpiarErroresPlanEstrategia();
+  mostrarEstadoFormulario('#estado-estrategia', 'Plan de estrategia guardado.', 'success');
+  mostrarLecturaPlanEstrategia();
+
+  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  if (btnEditar) { btnEditar.focus(); }
+}
+
+/* Carga el plan del perfil activo; sin sesión, restaura los textos del HTML */
+export function cargarPlanEstrategia() {
+  const formulario = document.querySelector('#form-estrategia');
+  if (!formulario) {
+    return;
+  }
+
+  capturarPlanEstrategiaPorDefecto();
+  limpiarErroresPlanEstrategia();
+  mostrarLecturaPlanEstrategia();
+
+  const sesion = obtenerSesionActiva();
+  aplicarPlanEstrategiaLectura(sesion ? obtenerPlanEstrategia() : null);
+}
+
+export function configurarPlanEstrategia() {
+  const formulario = document.querySelector('#form-estrategia');
+  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  const btnCancelar = document.querySelector('#btn-cancelar-estrategia');
+  if (!formulario || !btnEditar || !btnCancelar) {
+    return;
+  }
+
+  capturarPlanEstrategiaPorDefecto();
+  btnEditar.addEventListener('click', abrirEdicionPlanEstrategia);
+  btnCancelar.addEventListener('click', cancelarEdicionPlanEstrategia);
+  formulario.addEventListener('submit', manejarEnvioPlanEstrategia);
+  cargarPlanEstrategia();
 }
 
 /* 1. REGISTRO Y CRUD DE USUARIOS */

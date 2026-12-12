@@ -20,7 +20,9 @@ import {
   configurarFormularioRegistro,
   configurarSesionUsuario,
   pintarMensajes,
-  configurarFormularioContacto
+  configurarFormularioContacto,
+  configurarPlanEstrategia,
+  cargarPlanEstrategia
 } from './formularios.js';
 
 let cuentasCargadas = [];
@@ -243,6 +245,8 @@ async function sincronizarAcceso() {
   const sesion = obtenerSesionActiva();
   const autenticado = Boolean(sesion);
 
+  cargarPlanEstrategia();
+
   document.querySelectorAll('[data-requiere-sesion]').forEach(function (elemento) {
     elemento.hidden = !autenticado;
   });
@@ -283,6 +287,7 @@ async function iniciarAplicacion() {
   configurarDialogo();
   configurarCalendario();
   configurarSesionUsuario();
+  configurarPlanEstrategia();
   configurarFormularioRegistro();
   configurarFormularioContacto();
   configurarFiltrosHistorico();

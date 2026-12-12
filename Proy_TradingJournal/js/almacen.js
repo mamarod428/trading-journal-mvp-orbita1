@@ -2,6 +2,7 @@ const URL_API = 'http://localhost:3000';
 const CLAVE_RECUERDO_CONTACTO = 'orbita_recuerdo_contacto';
 const DIAS_CADUCIDAD_CONTACTO = 7;
 const CLAVE_SESION_USUARIO = 'orbita_sesion_activa';
+const CLAVE_PLAN_ESTRATEGIA = 'tj_plan_estrategia';
 
 export async function obtenerTodos(coleccion, parametros = null) {
   const query = parametros && parametros.toString() ? '?' + parametros.toString() : '';
@@ -132,6 +133,63 @@ export function cerrarSesionActiva() {
   sessionStorage.removeItem(CLAVE_SESION_USUARIO);
 }
 
+/* El plan se aísla por perfil: cada usuario y la demo tienen su propia clave */
+function obtenerClavePlanEstrategia() {
+  const sesion = obtenerSesionActiva();
+  if (!sesion || sesion.id === undefined || sesion.id === null) {
+    return CLAVE_PLAN_ESTRATEGIA;
+  }
+  return CLAVE_PLAN_ESTRATEGIA + ':' + String(sesion.id) + (sesion.demo ? ':demo' : '');
+}
+
+/* Devuelve null si no hay plan, el JSON está corrupto o falta alguna regla,
+ * para que la interfaz conserve los textos iniciales del HTML. */
+export function obtenerPlanEstrategia() {
+  try {
+    const texto = localStorage.getItem(obtenerClavePlanEstrategia());
+    if (!texto) {
+      return null;
+    }
+
+    const registro = JSON.parse(texto);
+    if (!registro || typeof registro !== 'object') {
+      return null;
+    }
+
+    const plan = {
+      entrada: typeof registro.entrada === 'string' ? registro.entrada.trim() : '',
+      salida: typeof registro.salida === 'string' ? registro.salida.trim() : '',
+      invalidacion: typeof registro.invalidacion === 'string' ? registro.invalidacion.trim() : ''
+    };
+    if (!plan.entrada || !plan.salida || !plan.invalidacion) {
+      return null;
+    }
+    return plan;
+  } catch {
+    return null;
+  }
+}
+
+/* Guarda las tres reglas del plan del perfil activo; false si no se pudo escribir */
+export function guardarPlanEstrategia(plan) {
+  const registro = {
+    entrada: String((plan && plan.entrada) || '').trim(),
+    salida: String((plan && plan.salida) || '').trim(),
+    invalidacion: String((plan && plan.invalidacion) || '').trim()
+  };
+
+  if (!registro.entrada || !registro.salida || !registro.invalidacion) {
+    return false;
+  }
+
+  try {
+    localStorage.setItem(obtenerClavePlanEstrategia(), JSON.stringify(registro));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const DATOS_DEMO = {
   cuentas: [
     { id: 1, nombre: 'Cuenta Principal', limiteDiario: 500, drawdownMax: 10 },
@@ -142,12 +200,12 @@ const DATOS_DEMO = {
     { id: 2, fecha: '2026-10-02', dia: 2, cuentaId: 1, resultado: '+2.0R', resultadoR: 2, dentroPlan: true, infracciones: 0, resumen: 'Buena gestión del objetivo.' },
     { id: 3, fecha: '2026-10-05', dia: 5, cuentaId: 1, resultado: '-1.0R', resultadoR: -1, dentroPlan: true, infracciones: 0, resumen: 'Pérdida controlada dentro del riesgo.' },
     { id: 4, fecha: '2026-10-07', dia: 7, cuentaId: 1, resultado: '+1.8R', resultadoR: 1.8, dentroPlan: true, infracciones: 0, resumen: 'Jornada constante en la sesión de Londres.' },
-    { id: 5, fecha: '2026-10-09', dia: 9, cuentaId: 1, resultado: '+0.8R', resultadoR: 0.8, dentroPlan: false, infracciones: 1, resumen: 'Cierre anticipado tras volatilidad inicial.' },
+    { id: 5, fecha: '2026-10-09', dia: 9, cuentaId: 1, resultado: '+0.8R', resultadoR: 0.8, dentroPlan: false, infracciones: 1, motivos: ['Cierre anticipado'], resumen: 'Cierre anticipado tras volatilidad inicial.' },
     { id: 6, fecha: '2026-10-12', dia: 12, cuentaId: 1, resultado: '+2.2R', resultadoR: 2.2, dentroPlan: true, infracciones: 0, resumen: 'Jornada excelente dentro del plan.' },
     { id: 7, fecha: '2026-10-14', dia: 14, cuentaId: 2, resultado: '-0.5R', resultadoR: -0.5, dentroPlan: true, infracciones: 0, resumen: 'Pocas entradas y disciplina correcta.' },
     { id: 8, fecha: '2026-10-16', dia: 16, cuentaId: 2, resultado: '+1.2R', resultadoR: 1.2, dentroPlan: true, infracciones: 0, resumen: 'Ejecución calmada sin sobreoperar.' },
     { id: 9, fecha: '2026-10-19', dia: 19, cuentaId: 1, resultado: '+1.0R', resultadoR: 1, dentroPlan: true, infracciones: 0, resumen: 'Buen control emocional en la jornada.' },
-    { id: 10, fecha: '2026-10-21', dia: 21, cuentaId: 2, resultado: '-1.0R', resultadoR: -1, dentroPlan: false, infracciones: 1, resumen: 'Entrada impulsiva tras noticia.' }
+    { id: 10, fecha: '2026-10-21', dia: 21, cuentaId: 2, resultado: '-1.0R', resultadoR: -1, dentroPlan: false, infracciones: 1, motivos: ['Entrada anticipada'], resumen: 'Entrada impulsiva tras noticia.' }
   ],
   usuarios: [
     { id: 1, nombre: 'demo', correo: 'demo@trading.local', fechaNacimiento: '2000-01-01', aceptaCondiciones: true }
