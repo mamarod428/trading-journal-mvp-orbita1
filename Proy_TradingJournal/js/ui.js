@@ -1,127 +1,488 @@
+import { obtenerSesionActiva } from './almacen.js';
+
+const formatoDecimal = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1
+});
+
+const formatoEntero = new Intl.NumberFormat('es-ES', {
+  maximumFractionDigits: 0
+});
+
+const formatoFechaLarga = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric'
+});
+
+const formatoFechaCorta = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short'
+});
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let sesionConCambios = false;
+
 function buscarCuenta(cuentas, cuentaId) {
   return cuentas.find(function (c) {
-    return c.id === cuentaId;
+    return Number(c.id) === Number(cuentaId);
   });
 }
 
-function crearTarjetaSesion(sesion, listaCuentas, textoBadge, claseBadge, notas) {
+function obtenerNumeroR(sesion) {
+  if (typeof sesion.resultadoR === 'number' && !Number.isNaN(sesion.resultadoR)) {
+    return sesion.resultadoR;
+  }
+  const valor = Number(String(sesion.resultado || '0').replace('R', '').replace(',', '.'));
+  return Number.isNaN(valor) ? 0 : valor;
+}
+
+function formatearR(valor) {
+  const signo = valor > 0 ? '+' : '';
+  return signo + formatoDecimal.format(valor) + '\u00A0R';
+}
+
+function formatearPorcentaje(valor, conDecimal = true) {
+  const texto = conDecimal ? formatoDecimal.format(valor) : formatoEntero.format(valor);
+  return texto + ' %';
+}
+
+function formatearEuros(valor) {
+  return formatoEntero.format(valor) + ' €';
+}
+
+function obtenerPartesFecha(fechaISO) {
+  if (typeof fechaISO !== 'string' || fechaISO.trim() === '') {
+    return null;
+  }
+
+  const limpia = fechaISO.split('T')[0].trim();
+  const partes = limpia.split('-').map(Number);
+  if (partes.length !== 3) {
+    return null;
+  }
+
+  const [anio, mes, dia] = partes;
+  if (!Number.isInteger(anio) || !Number.isInteger(mes) || !Number.isInteger(dia)) {
+    return null;
+  }
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) {
+    return null;
+  }
+
+  return { anio, mes, dia };
+}
+
+function formatearFechaLarga(fechaISO) {
+  const partes = obtenerPartesFecha(fechaISO);
+  if (!partes) {
+    return 'Sin fecha';
+  }
+  return formatoFechaLarga.format(new Date(partes.anio, partes.mes - 1, partes.dia));
+}
+
+function obtenerFechaHoyISO() {
+  const hoy = new Date();
+  const anio = hoy.getFullYear();
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoy.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
+export function obtenerMesInicialCalendario(listaSesiones) {
+  const sesiones = Array.isArray(listaSesiones) ? listaSesiones : [];
+  let ultima = null;
+
+  sesiones.forEach(function (sesion) {
+    const partes = obtenerPartesFecha(sesion?.fecha);
+    if (!partes) {
+      return;
+    }
+    if (!ultima || sesion.fecha > ultima.fecha) {
+      ultima = {
+        fecha: sesion.fecha,
+        anio: partes.anio,
+        mes: partes.mes - 1
+      };
+    }
+  });
+
+  if (ultima) {
+    return { anio: ultima.anio, mes: ultima.mes };
+  }
+
+  const hoy = new Date();
+  return { anio: hoy.getFullYear(), mes: hoy.getMonth() };
+}
+
+function obtenerEstadoDisciplinar(sesion) {
+  if (sesion.dentroPlan === false || Number(sesion.infracciones) > 0) {
+    return { clave: 'infraccion', etiqueta: 'Infracción', tag: 'status-tag--error', celda: 'day-cell--infraccion' };
+  }
+  return { clave: 'optimo', etiqueta: 'Plan cumplido', tag: 'status-tag--success', celda: 'day-cell--optimo' };
+}
+
+function sincronizarPanelInfraccion() {
+  const seleccionado = document.querySelector('input[name="cumplimientoPlan"]:checked');
+  const panel = document.querySelector('#grupo-motivos');
+  const inputInfracciones = document.querySelector('#ses-infracciones');
+  if (!seleccionado || !panel) return;
+
+  const esInfraccion = seleccionado.value === 'infraccion';
+  panel.hidden = !esInfraccion;
+
+  if (inputInfracciones) {
+    inputInfracciones.disabled = !esInfraccion;
+    if (esInfraccion && Number(inputInfracciones.value) < 1) {
+      inputInfracciones.value = '1';
+    }
+  }
+}
+
+function abrirModalSesion(fechaISO = null, sesion = null) {
+  const dialog = document.querySelector('#session-dialog');
+  const form = document.querySelector('#form-sesion');
+  const titulo = document.querySelector('#session-dialog-title');
+  const subtitulo = document.querySelector('#session-dialog-subtitle');
+  const estado = document.querySelector('#estado-sesion');
+  if (!dialog || !form) return;
+
+  form.reset();
+  sesionConCambios = false;
+  if (estado) {
+    estado.textContent = '';
+    estado.className = 'alert';
+  }
+
+  if (sesion) {
+    const est = obtenerEstadoDisciplinar(sesion);
+    document.querySelector('#ses-fecha').value = sesion.fecha;
+    document.querySelector('#ses-cuenta').value = String(sesion.cuentaId);
+    document.querySelector('#ses-resultado').value = String(obtenerNumeroR(sesion));
+    document.querySelector('#ses-infracciones').value = String(Math.max(1, Number(sesion.infracciones) || 1));
+    document.querySelector('#ses-notas').value = sesion.resumen || '';
+
+    const radio = form.querySelector('input[name="cumplimientoPlan"][value="' + est.clave + '"]');
+    if (radio) radio.checked = true;
+
+    titulo.textContent = 'Editar jornada';
+    subtitulo.textContent = formatearFechaLarga(sesion.fecha);
+  } else {
+    const fechaNueva = fechaISO || obtenerFechaHoyISO();
+    document.querySelector('#ses-fecha').value = fechaNueva;
+    titulo.textContent = 'Registrar jornada';
+    subtitulo.textContent = formatearFechaLarga(fechaNueva);
+  }
+
+  sincronizarPanelInfraccion();
+  dialog.showModal();
+}
+
+function crearTarjetaSesion(sesion, listaCuentas) {
   const cuenta = buscarCuenta(listaCuentas, sesion.cuentaId);
+  const estado = obtenerEstadoDisciplinar(sesion);
+  const resultado = obtenerNumeroR(sesion);
 
   const li = document.createElement('li');
   const article = document.createElement('article');
-  article.classList.add('card', 'o-stack');
+  article.classList.add('card', 'session-card');
 
   const header = document.createElement('header');
-  header.classList.add('card__header');
+  header.classList.add('session-card__header');
 
   const titulo = document.createElement('h3');
-  titulo.classList.add('card__title');
-  titulo.textContent = 'Sesión · ' + sesion.fecha;
+  titulo.classList.add('session-card__date');
+  titulo.textContent = formatearFechaLarga(sesion.fecha);
 
-  const badge = document.createElement('span');
-  badge.classList.add('badge', claseBadge);
-  badge.textContent = textoBadge;
+  const etiqueta = document.createElement('span');
+  etiqueta.classList.add('status-tag', estado.tag);
+  etiqueta.textContent = estado.etiqueta;
 
   header.appendChild(titulo);
-  header.appendChild(badge);
+  header.appendChild(etiqueta);
+
+  const metricas = document.createElement('div');
+  metricas.classList.add('session-card__metric');
+
+  const pResultado = document.createElement('p');
+  pResultado.classList.add(
+    'session-card__result',
+    resultado >= 0 ? 'session-card__result--positive' : 'session-card__result--negative'
+  );
+  pResultado.textContent = formatearR(resultado);
 
   const pCuenta = document.createElement('p');
-  pCuenta.classList.add('card__account');
+  pCuenta.classList.add('session-card__account');
   pCuenta.textContent = cuenta ? cuenta.nombre : 'Sin cuenta';
 
-  article.appendChild(header);
-  article.appendChild(pCuenta);
+  metricas.appendChild(pResultado);
+  metricas.appendChild(pCuenta);
 
-  if (notas) {
-    const pMeta = document.createElement('p');
-    pMeta.classList.add('card__meta');
-    pMeta.textContent = notas;
-    article.appendChild(pMeta);
+  article.appendChild(header);
+  article.appendChild(metricas);
+
+  if (sesion.resumen) {
+    const nota = document.createElement('p');
+    nota.classList.add('session-card__note');
+    nota.textContent = sesion.resumen;
+    article.appendChild(nota);
   }
+
+  const footer = document.createElement('footer');
+  footer.classList.add('session-card__footer');
 
   const boton = document.createElement('button');
   boton.type = 'button';
-  boton.classList.add('button', 'button--secondary', 'card__action');
-  boton.textContent = 'Ver ficha completa';
+  boton.classList.add('button', 'button--ghost', 'session-card__action');
+  boton.textContent = 'Ver ficha';
 
   boton.addEventListener('click', function () {
     abrirDetalleSesion(sesion, listaCuentas);
   });
 
-  article.appendChild(boton);
+  footer.appendChild(boton);
+  article.appendChild(footer);
   li.appendChild(article);
   return li;
 }
 
-export function abrirDetalleSesion(sesion, cuentas) {
+export function abrirDetalleSesion(sesion, cuentas, fechaVacia = null) {
   const dialog = document.querySelector('#detail-dialog');
+  const titulo = document.querySelector('#dialog-title');
   const contenido = document.querySelector('#contenido-popup');
-  const cuenta = buscarCuenta(cuentas, sesion.cuentaId);
+  if (!dialog || !contenido) return;
 
   contenido.textContent = '';
 
+  if (!sesion) {
+    titulo.textContent = formatearFechaLarga(fechaVacia);
+
+    const cabecera = document.createElement('div');
+    cabecera.classList.add('dialog__summary');
+    const etiqueta = document.createElement('span');
+    etiqueta.classList.add('status-tag', 'status-tag--neutral');
+    etiqueta.textContent = 'Sin registro';
+    cabecera.appendChild(etiqueta);
+
+    const texto = document.createElement('p');
+    texto.classList.add('card__meta');
+    texto.textContent = 'No hay ninguna jornada anotada para este día.';
+
+    const pie = document.createElement('div');
+    pie.classList.add('dialog__actions');
+    const btnRegistrar = document.createElement('button');
+    btnRegistrar.type = 'button';
+    btnRegistrar.classList.add('button');
+    const iconoPlus = document.createElement('span');
+    iconoPlus.classList.add('icon', 'icon--plus', 'icon--sm');
+    iconoPlus.setAttribute('aria-hidden', 'true');
+    const textoBtnRegistrar = document.createElement('span');
+    textoBtnRegistrar.textContent = 'Registrar jornada';
+    btnRegistrar.appendChild(iconoPlus);
+    btnRegistrar.appendChild(textoBtnRegistrar);
+    btnRegistrar.addEventListener('click', function () {
+      dialog.close();
+      abrirModalSesion(fechaVacia, null);
+    });
+
+    pie.appendChild(btnRegistrar);
+    contenido.appendChild(cabecera);
+    contenido.appendChild(texto);
+    contenido.appendChild(pie);
+    dialog.showModal();
+    return;
+  }
+
+  const cuenta = buscarCuenta(cuentas, sesion.cuentaId);
+  const estado = obtenerEstadoDisciplinar(sesion);
+  titulo.textContent = formatearFechaLarga(sesion.fecha);
+
+  const cabecera = document.createElement('div');
+  cabecera.classList.add('dialog__summary');
+
+  const bloqueResultado = document.createElement('div');
+  bloqueResultado.classList.add('dialog__metric');
+  const etiquetaResultado = document.createElement('span');
+  etiquetaResultado.classList.add('dialog__metric-label');
+  etiquetaResultado.textContent = 'Resultado neto';
+  const resultado = document.createElement('strong');
+  resultado.classList.add('dialog__result');
+  resultado.textContent = formatearR(obtenerNumeroR(sesion));
+  bloqueResultado.appendChild(etiquetaResultado);
+  bloqueResultado.appendChild(resultado);
+
+  const bloqueDisciplina = document.createElement('div');
+  bloqueDisciplina.classList.add('dialog__metric');
+  const etiquetaDisciplina = document.createElement('span');
+  etiquetaDisciplina.classList.add('dialog__metric-label');
+  etiquetaDisciplina.textContent = 'Disciplina';
+  const estadoTag = document.createElement('span');
+  estadoTag.classList.add('status-tag', estado.tag);
+  estadoTag.textContent = estado.etiqueta;
+  bloqueDisciplina.appendChild(etiquetaDisciplina);
+  bloqueDisciplina.appendChild(estadoTag);
+
+  cabecera.appendChild(bloqueResultado);
+  cabecera.appendChild(bloqueDisciplina);
+  contenido.appendChild(cabecera);
+
   const lista = document.createElement('dl');
-  lista.classList.add('detail-list');
+  lista.classList.add('detail-grid');
 
   const campos = [
-    { etiqueta: 'Fecha', valor: sesion.fecha },
     {
       etiqueta: 'Cuenta operada',
-      valor: cuenta
-        ? cuenta.nombre + ' (Límite: ' + cuenta.limiteDiario + ' € · DD: ' + cuenta.drawdownMax + '%)'
-        : 'Sin cuenta'
+      valor: cuenta ? cuenta.nombre : 'Sin cuenta'
     },
-    { etiqueta: 'Resultado neto', valor: sesion.resultado },
-    { etiqueta: 'Estado del plan', valor: sesion.dentroPlan ? 'Dentro del plan' : 'Con infracción' },
-    { etiqueta: 'Infracciones', valor: String(sesion.infracciones) },
-    { etiqueta: 'Notas de sesión', valor: sesion.resumen }
+    {
+      etiqueta: 'Reglas de cuenta',
+      valor: cuenta
+        ? formatoEntero.format(cuenta.limiteDiario) + '\u00A0€ / día · ' + formatoEntero.format(cuenta.drawdownMax) + '\u00A0% máx.'
+        : 'Sin reglas definidas'
+    }
   ];
 
+  if (estado.clave === 'infraccion') {
+    campos.push({
+      etiqueta: 'Infracciones',
+      valor: formatoEntero.format(Math.max(1, Number(sesion.infracciones) || 1))
+    });
+  }
+
   campos.forEach(function (campo) {
+    const item = document.createElement('div');
+    item.classList.add('detail-grid__item');
     const dt = document.createElement('dt');
     dt.textContent = campo.etiqueta;
-
     const dd = document.createElement('dd');
     dd.textContent = campo.valor;
-
-    lista.appendChild(dt);
-    lista.appendChild(dd);
+    item.appendChild(dt);
+    item.appendChild(dd);
+    lista.appendChild(item);
   });
 
   contenido.appendChild(lista);
+
+  if (sesion.resumen) {
+    const notas = document.createElement('div');
+    notas.classList.add('detail-notes');
+
+    const etiquetaNotas = document.createElement('p');
+    etiquetaNotas.classList.add('detail-notes__label');
+    etiquetaNotas.textContent = 'Notas de la jornada';
+
+    const cita = document.createElement('blockquote');
+    cita.classList.add(
+      'dialog__quote',
+      estado.clave === 'optimo' ? 'dialog__quote--success' : 'dialog__quote--error'
+    );
+    cita.textContent = sesion.resumen;
+
+    notas.appendChild(etiquetaNotas);
+    notas.appendChild(cita);
+    contenido.appendChild(notas);
+  }
+
+  const pie = document.createElement('div');
+  pie.classList.add('dialog__actions');
+  const btnEditar = document.createElement('button');
+  btnEditar.type = 'button';
+  btnEditar.classList.add('button');
+  const iconoLapiz = document.createElement('span');
+  iconoLapiz.classList.add('icon', 'icon--pencil', 'icon--sm');
+  iconoLapiz.setAttribute('aria-hidden', 'true');
+  const textoBtnEditar = document.createElement('span');
+  textoBtnEditar.textContent = 'Editar jornada';
+  btnEditar.appendChild(iconoLapiz);
+  btnEditar.appendChild(textoBtnEditar);
+  btnEditar.addEventListener('click', function () {
+    dialog.close();
+    abrirModalSesion(sesion.fecha, sesion);
+  });
+
+  pie.appendChild(btnEditar);
+  contenido.appendChild(pie);
   dialog.showModal();
 }
 
 export function pintarResumenDashboard(listaSesiones, listaCuentas) {
   const contenedor = document.querySelector('#resumen-metricas');
+  const subtitulo = document.querySelector('#dashboard-subtitulo');
+  const contextoChat = document.querySelector('#drawer-ia-contexto');
   contenedor.textContent = '';
 
   const cuentaPrincipal = listaCuentas[0];
-  const ddRestante = (cuentaPrincipal.drawdownMax - 2.7).toFixed(1) + '%';
+  const ddConsumido = 2.7;
+  const ddRestante = cuentaPrincipal.drawdownMax - ddConsumido;
 
   const totalSesiones = listaSesiones.length;
   const dentroPlan = listaSesiones.filter(function (s) {
-    return s.dentroPlan;
+    return obtenerEstadoDisciplinar(s).clave === 'optimo';
   }).length;
+  const porcentajePlan = totalSesiones > 0 ? Math.round((dentroPlan / totalSesiones) * 100) : 100;
+  const totalR = calcularRendimientoAcumulado(listaSesiones);
+
+  if (subtitulo) {
+    subtitulo.textContent =
+      cuentaPrincipal.nombre +
+      ' · ' +
+      formatearEuros(cuentaPrincipal.limiteDiario) +
+      ' de margen diario disponible · ' +
+      dentroPlan +
+      ' de ' +
+      totalSesiones +
+      ' jornadas cumpliendo el plan.';
+  }
+
+  if (contextoChat) {
+    contextoChat.textContent =
+      'Contexto cargado: ' +
+      cuentaPrincipal.nombre +
+      ' (' +
+      formatearR(totalR) +
+      ' · ' +
+      dentroPlan +
+      ' de ' +
+      totalSesiones +
+      ' dentro del plan)';
+  }
+
+  const colchonEnRiesgo = ddRestante <= 2;
+  const sinJornadas = totalSesiones === 0;
+  const disciplinaDebil = porcentajePlan < 70;
+
+  let valorDisciplina = 'Estable';
+  let ayudaDisciplina =
+    dentroPlan + ' de ' + totalSesiones + ' jornadas dentro del plan (' + formatearPorcentaje(porcentajePlan, false) + ')';
+  let modificadorDisciplina = 'metric-card--success';
+
+  if (sinJornadas) {
+    valorDisciplina = 'Sin datos';
+    ayudaDisciplina = 'Aún no hay jornadas registradas';
+    modificadorDisciplina = '';
+  } else if (disciplinaDebil) {
+    valorDisciplina = 'Revisar plan';
+    modificadorDisciplina = 'metric-card--error';
+  }
 
   const tarjetas = [
     {
-      etiqueta: 'DRAWDOWN MÁXIMO RESTANTE',
-      valor: ddRestante,
-      ayuda: 'Margen de colchón antes de bloqueo: 2.7 €',
-      modificador: 'metric-card--warning'
+      etiqueta: 'Colchón de pérdida total',
+      valor: formatearPorcentaje(ddRestante),
+      ayuda: 'Consumido ' + formatearPorcentaje(ddConsumido) + ' sobre el ' + formatearPorcentaje(cuentaPrincipal.drawdownMax, false) + ' máximo permitido',
+      modificador: colchonEnRiesgo ? 'metric-card--error' : 'metric-card--primary'
     },
     {
-      etiqueta: 'LÍMITE DE PÉRDIDA DIARIA (DAILY DD)',
-      valor: cuentaPrincipal.limiteDiario + ' €',
-      ayuda: 'Límite operativo seguro respetado hoy',
-      modificador: ''
+      etiqueta: 'Límite de pérdida diaria',
+      valor: formatearEuros(cuentaPrincipal.limiteDiario),
+      ayuda: 'Tope diario operativo respetado hoy',
+      modificador: 'metric-card--primary'
     },
     {
-      etiqueta: 'ESTADO DISCIPLINAR & PLAN',
-      valor: dentroPlan >= totalSesiones / 2 ? 'Óptimo' : 'En riesgo',
-      ayuda: dentroPlan + ' de ' + totalSesiones + ' operaciones dentro del plan',
-      modificador: 'metric-card--success'
+      etiqueta: 'Disciplina operativa',
+      valor: valorDisciplina,
+      ayuda: ayudaDisciplina,
+      modificador: modificadorDisciplina
     }
   ];
 
@@ -129,10 +490,7 @@ export function pintarResumenDashboard(listaSesiones, listaCuentas) {
     const li = document.createElement('li');
     const article = document.createElement('article');
     article.classList.add('metric-card', 'o-stack');
-
-    if (item.modificador) {
-      article.classList.add(item.modificador);
-    }
+    if (item.modificador) article.classList.add(item.modificador);
 
     const pEtiqueta = document.createElement('p');
     pEtiqueta.classList.add('metric-card__label');
@@ -154,75 +512,261 @@ export function pintarResumenDashboard(listaSesiones, listaCuentas) {
   });
 }
 
-export function pintarCalendario(listaSesiones, listaCuentas, anio = 2026, mes = 9) {
+export function pintarCalendario(listaSesiones, listaCuentas, anio, mes) {
   const contenedor = document.querySelector('#calendario-dias');
+  const tituloMes = document.querySelector('#calendario-mes-titulo');
+  if (!contenedor) {
+    return;
+  }
   contenedor.textContent = '';
 
-  const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+  const anioValido = Number.isInteger(anio) ? anio : null;
+  const mesValido = Number.isInteger(mes) && mes >= 0 && mes <= 11 ? mes : null;
+  if (anioValido === null || mesValido === null) {
+    if (tituloMes) {
+      tituloMes.textContent = 'Calendario de jornadas';
+    }
+    return;
+  }
+
+  const sesiones = Array.isArray(listaSesiones) ? listaSesiones : [];
+  const cuentas = Array.isArray(listaCuentas) ? listaCuentas : [];
+  const fechaMes = new Date(anioValido, mesValido, 1);
+  if (tituloMes) {
+    const nombreMes = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(fechaMes);
+    tituloMes.textContent = 'Calendario · ' + nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
+  }
+
+  const primerDiaSemana = (fechaMes.getDay() + 6) % 7;
+  const diasMesAnterior = new Date(anioValido, mesValido, 0).getDate();
+  const diasEnMes = new Date(anioValido, mesValido + 1, 0).getDate();
+  const mesISO = String(mesValido + 1).padStart(2, '0');
+
+  for (let i = primerDiaSemana - 1; i >= 0; i--) {
+    const celdaFuera = document.createElement('span');
+    celdaFuera.classList.add('day-cell', 'day-cell--outside');
+    celdaFuera.setAttribute('aria-hidden', 'true');
+    celdaFuera.textContent = String(diasMesAnterior - i);
+    contenedor.appendChild(celdaFuera);
+  }
 
   for (let dia = 1; dia <= diasEnMes; dia++) {
-    const sesionDia = listaSesiones.find(function (s) {
-      return s.dia === dia;
+    const diaStr = String(dia).padStart(2, '0');
+    const fechaISO = anioValido + '-' + mesISO + '-' + diaStr;
+
+    const sesionDia = sesiones.find(function (s) {
+      const partes = obtenerPartesFecha(s?.fecha);
+      return Boolean(
+        partes &&
+          partes.anio === anioValido &&
+          partes.mes === mesValido + 1 &&
+          partes.dia === dia
+      );
     });
 
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.classList.add('day-cell');
+
+    const num = document.createElement('span');
+    num.classList.add('day-cell__number');
+    num.textContent = String(dia);
+    boton.appendChild(num);
+
     if (sesionDia) {
-      const boton = document.createElement('button');
-      boton.type = 'button';
-      boton.classList.add('day-cell', 'day-cell--has-trade');
-      boton.textContent = String(dia);
-      boton.setAttribute('aria-label', 'Ver sesión del día ' + dia);
+      const estado = obtenerEstadoDisciplinar(sesionDia);
+      const textoR = formatearR(obtenerNumeroR(sesionDia));
+
+      boton.classList.add('day-cell--has-trade', estado.celda);
+      boton.setAttribute('aria-label', 'Día ' + dia + ': ' + textoR + ', ' + estado.etiqueta + '. Ver resumen');
+
+      const res = document.createElement('span');
+      res.classList.add('day-cell__result');
+      res.textContent = textoR;
+      boton.appendChild(res);
 
       boton.addEventListener('click', function () {
-        abrirDetalleSesion(sesionDia, listaCuentas);
+        abrirDetalleSesion(sesionDia, cuentas);
       });
-
-      contenedor.appendChild(boton);
     } else {
-      const celda = document.createElement('span');
-      celda.classList.add('day-cell');
-      celda.textContent = String(dia);
-      contenedor.appendChild(celda);
+      boton.classList.add('day-cell--empty');
+      boton.setAttribute('aria-label', 'Día ' + dia + ': sin jornada registrada. Pulsar para registrar');
+      boton.addEventListener('click', function () {
+        abrirDetalleSesion(null, cuentas, fechaISO);
+      });
     }
+
+    contenedor.appendChild(boton);
+  }
+
+  const totalCeldas = primerDiaSemana + diasEnMes;
+  const celdasSiguientes = (7 - (totalCeldas % 7)) % 7;
+  for (let d = 1; d <= celdasSiguientes; d++) {
+    const celdaFuera = document.createElement('span');
+    celdaFuera.classList.add('day-cell', 'day-cell--outside');
+    celdaFuera.setAttribute('aria-hidden', 'true');
+    celdaFuera.textContent = String(d);
+    contenedor.appendChild(celdaFuera);
   }
 }
 
-export function calcularRendimientoAcumulado(listaSesiones){
-  let total = 0;
+export function calcularRendimientoAcumulado(listaSesiones) {
+  return listaSesiones.reduce(function (total, sesion) {
+    return total + obtenerNumeroR(sesion);
+  }, 0);
+}
 
-  listaSesiones.forEach(function (sesion) {
-    total += Number(sesion.resultado.replace('R', ''));
+function crearElementoSvg(etiqueta, atributos = {}) {
+  const el = document.createElementNS(SVG_NS, etiqueta);
+  Object.entries(atributos).forEach(function ([clave, valor]) {
+    el.setAttribute(clave, String(valor));
   });
-  return total;
-} 
+  return el;
+}
 
 export function pintarRendimiento(listaSesiones) {
   const contenedor = document.querySelector('#resumen-rendimiento');
   contenedor.textContent = '';
 
-  const totalR = calcularRendimientoAcumulado(listaSesiones);
-  let signo = '';
-  if (totalR > 0) {
-    signo = '+';
-  }
+  const ordenadas = listaSesiones.slice().sort(function (a, b) {
+    return String(a.fecha).localeCompare(String(b.fecha));
+  });
+  const totalR = calcularRendimientoAcumulado(ordenadas);
+
+  const figura = document.createElement('figure');
+  figura.classList.add('equity-chart', 'o-stack');
+
   const resumen = document.createElement('p');
   resumen.classList.add('metric-card__value');
-  resumen.textContent = signo + totalR.toFixed(1) + 'R';
+  resumen.textContent = formatearR(totalR);
+  figura.appendChild(resumen);
 
-  const detalle = document.createElement('p');
-  detalle.classList.add('card__meta');
-
-  if (listaSesiones.length === 0) {
-    detalle.textContent = 'Sin sesiones registradas todavía.';
-  } else {
-    const ganadoras = listaSesiones.filter(function (s) {
-      return s.resultado.startsWith('+');
-    }).length;
-    const winRate = Math.round((ganadoras / listaSesiones.length) * 100);
-    detalle.textContent = 'Tasa de acierto (Win Rate): ' + winRate + '% en ' + listaSesiones.length + ' sesiones.';
+  if (ordenadas.length === 0) {
+    const vacio = document.createElement('p');
+    vacio.classList.add('card__meta');
+    vacio.textContent = 'Sin jornadas registradas todavía.';
+    figura.appendChild(vacio);
+    contenedor.appendChild(figura);
+    return;
   }
 
-  contenedor.appendChild(resumen);
-  contenedor.appendChild(detalle);
+  let acumulado = 0;
+  const puntos = [{ etiqueta: 'Inicio', valor: 0, claveEstado: 'inicio' }];
+  ordenadas.forEach(function (sesion) {
+    acumulado += obtenerNumeroR(sesion);
+    const partes = sesion.fecha.split('-').map(Number);
+    puntos.push({
+      etiqueta: formatoFechaCorta.format(new Date(partes[0], partes[1] - 1, partes[2])),
+      valor: Number(acumulado.toFixed(2)),
+      claveEstado: obtenerEstadoDisciplinar(sesion).clave
+    });
+  });
+
+  const ancho = 420;
+  const alto = 190;
+  const padIzq = 64;
+  const padDer = 16;
+  const padArr = 16;
+  const padAbj = 30;
+  const anchoUtil = ancho - padIzq - padDer;
+  const altoUtil = alto - padArr - padAbj;
+
+  const valores = puntos.map(function (p) { return p.valor; });
+  const minEje = Math.floor(Math.min(0, ...valores) - 0.5);
+  const maxEje = Math.ceil(Math.max(0, ...valores) + 0.5);
+  const rango = Math.max(1, maxEje - minEje);
+
+  const posX = function (idx) { return padIzq + (idx / Math.max(1, puntos.length - 1)) * anchoUtil; };
+  const posY = function (val) { return padArr + ((maxEje - val) / rango) * altoUtil; };
+
+  const svg = crearElementoSvg('svg', {
+    class: 'equity-chart__svg',
+    viewBox: '0 0 ' + ancho + ' ' + alto,
+    role: 'img',
+    'aria-label': 'Curva de rendimiento acumulado: ' + formatearR(totalR) + ' en ' + ordenadas.length + ' jornadas'
+  });
+
+  for (let i = 0; i <= 4; i++) {
+    const val = minEje + (rango / 4) * i;
+    const y = posY(val);
+    svg.appendChild(crearElementoSvg('line', {
+      x1: padIzq, y1: y.toFixed(1), x2: ancho - padDer, y2: y.toFixed(1), class: 'equity-chart__grid'
+    }));
+    const textoY = crearElementoSvg('text', {
+      x: padIzq - 8, y: (y + 4).toFixed(1), 'text-anchor': 'end', class: 'equity-chart__axis'
+    });
+    textoY.textContent = formatearR(val);
+    svg.appendChild(textoY);
+  }
+
+  const yCero = posY(0);
+  svg.appendChild(crearElementoSvg('line', {
+    x1: padIzq, y1: yCero.toFixed(1), x2: ancho - padDer, y2: yCero.toFixed(1), class: 'equity-chart__zero'
+  }));
+
+  const coordsLinea = puntos.map(function (p, i) {
+    return posX(i).toFixed(1) + ',' + posY(p.valor).toFixed(1);
+  }).join(' ');
+
+  const coordsArea =
+    posX(0).toFixed(1) + ',' + yCero.toFixed(1) + ' ' +
+    coordsLinea + ' ' +
+    posX(puntos.length - 1).toFixed(1) + ',' + yCero.toFixed(1);
+
+  svg.appendChild(crearElementoSvg('polygon', { points: coordsArea, class: 'equity-chart__area' }));
+  svg.appendChild(crearElementoSvg('polyline', { points: coordsLinea, class: 'equity-chart__line' }));
+
+  puntos.forEach(function (p, i) {
+    if (i === 0) return;
+    const circulo = crearElementoSvg('circle', {
+      cx: posX(i).toFixed(1), cy: posY(p.valor).toFixed(1), r: '4',
+      class: 'equity-chart__dot equity-chart__dot--' + p.claveEstado
+    });
+    const title = crearElementoSvg('title');
+    title.textContent = p.etiqueta + ': ' + formatearR(p.valor);
+    circulo.appendChild(title);
+    svg.appendChild(circulo);
+  });
+
+  [0, Math.floor((puntos.length - 1) / 2), puntos.length - 1].forEach(function (idx, orden) {
+    const ancla = orden === 0 ? 'start' : orden === 2 ? 'end' : 'middle';
+    const textoX = crearElementoSvg('text', {
+      x: posX(idx).toFixed(1), y: alto - 8, 'text-anchor': ancla, class: 'equity-chart__axis'
+    });
+    textoX.textContent = puntos[idx].etiqueta;
+    svg.appendChild(textoX);
+  });
+
+  figura.appendChild(svg);
+
+  const ganadoras = ordenadas.filter(function (s) { return obtenerNumeroR(s) > 0; }).length;
+  const tasaAcierto = Math.round((ganadoras / ordenadas.length) * 100);
+  const optimas = ordenadas.filter(function (s) { return obtenerEstadoDisciplinar(s).clave === 'optimo'; }).length;
+
+  const leyenda = document.createElement('figcaption');
+  leyenda.classList.add('equity-chart__stats');
+
+  [
+    { etiqueta: 'Tasa de acierto', valor: formatearPorcentaje(tasaAcierto, false) },
+    { etiqueta: 'Jornadas', valor: formatoEntero.format(ordenadas.length) },
+    { etiqueta: 'Media por jornada', valor: formatearR(totalR / ordenadas.length) },
+    { etiqueta: 'Plan cumplido', valor: optimas + ' / ' + ordenadas.length }
+  ].forEach(function (r) {
+    const caja = document.createElement('div');
+    caja.classList.add('equity-chart__stat');
+    const lbl = document.createElement('span');
+    lbl.classList.add('equity-chart__stat-label');
+    lbl.textContent = r.etiqueta;
+    const val = document.createElement('strong');
+    val.classList.add('equity-chart__stat-value');
+    val.textContent = r.valor;
+    caja.appendChild(lbl);
+    caja.appendChild(val);
+    leyenda.appendChild(caja);
+  });
+
+  figura.appendChild(leyenda);
+  contenedor.appendChild(figura);
 }
 
 export function pintarListadoSesiones(listaSesiones, listaCuentas) {
@@ -232,79 +776,302 @@ export function pintarListadoSesiones(listaSesiones, listaCuentas) {
   if (listaSesiones.length === 0) {
     const aviso = document.createElement('li');
     aviso.classList.add('card__meta');
-    aviso.textContent = 'No se encontraron sesiones registradas.';
+    aviso.textContent = 'No se encontraron jornadas registradas.';
     contenedor.appendChild(aviso);
     return;
   }
 
   listaSesiones.forEach(function (sesion) {
-    const claseBadge = sesion.dentroPlan ? 'badge--success' : 'badge--warning';
-    const tarjeta = crearTarjetaSesion(sesion, listaCuentas, sesion.resultado, claseBadge, sesion.resumen);
-    contenedor.appendChild(tarjeta);
+    contenedor.appendChild(crearTarjetaSesion(sesion, listaCuentas));
   });
 }
 
-export function pintarSesionesFueraPlan(listaSesiones, listaCuentas){
+export function pintarSesionesFueraPlan(listaSesiones, listaCuentas) {
   const contenedor = document.querySelector('#listado-fuera-plan');
   const contador = document.querySelector('#contador-fuera-plan');
-  // Decisión de producto: filtramos por ruptura completa del plan (dentroPlan === false) y no por infracciones > 0, ya que puede haber infracciones menores sin abandonar el plan.
   const fueraDePlan = listaSesiones.filter(function (s) {
-    return s.dentroPlan === false;
+    return obtenerEstadoDisciplinar(s).clave === 'infraccion';
   });
 
-  contador.textContent = fueraDePlan.length + ' de ' + listaSesiones.length + ' sesiones';
+  contador.textContent = fueraDePlan.length + ' de ' + listaSesiones.length + ' jornadas con infracción';
   contenedor.textContent = '';
 
   if (fueraDePlan.length === 0) {
     const aviso = document.createElement('li');
     aviso.classList.add('card__meta');
-    aviso.textContent = 'No hay sesiones fuera de plan registradas.';
+    aviso.textContent = 'No hay jornadas con infracción registradas.';
     contenedor.appendChild(aviso);
     return;
   }
 
-fueraDePlan.forEach(function (sesion) {
-  const textoBadge = 'Infracciones: ' + sesion.infracciones;
-  const tarjeta = crearTarjetaSesion(sesion, listaCuentas, textoBadge, 'badge--warning', '');
-  contenedor.appendChild(tarjeta);
-});
+  fueraDePlan.forEach(function (sesion) {
+    contenedor.appendChild(crearTarjetaSesion(sesion, listaCuentas));
+  });
 }
+
+export function mostrarVista(destinoId) {
+  document.querySelectorAll('.view').forEach(function (seccion) {
+    seccion.hidden = seccion.id !== destinoId;
+  });
+
+  document.querySelectorAll('.main-nav__link').forEach(function (enlace) {
+    if (enlace.getAttribute('data-seccion') === destinoId) {
+      enlace.setAttribute('aria-current', 'page');
+    } else {
+      enlace.removeAttribute('aria-current');
+    }
+  });
+}
+
 export function configurarMenu() {
   const disparadores = document.querySelectorAll('[data-seccion]');
-  const enlacesNav = document.querySelectorAll('.main-nav__link');
-  const secciones = document.querySelectorAll('.view');
 
   disparadores.forEach(function (elemento) {
     elemento.addEventListener('click', function (evento) {
       evento.preventDefault();
       const destinoId = elemento.getAttribute('data-seccion');
+      const destino = document.getElementById(destinoId);
+      if (!destino) {
+        return;
+      }
 
-      enlacesNav.forEach(function (enlace) {
-        if (enlace.getAttribute('data-seccion') === destinoId) {
-          enlace.setAttribute('aria-current', 'page');
-        } else {
-          enlace.removeAttribute('aria-current');
-        }
-      });
+      const esVistaPrivada = destino.hasAttribute('data-vista-privada');
+      if (esVistaPrivada && !obtenerSesionActiva()) {
+        mostrarVista('sec-usuarios');
+        return;
+      }
 
-      secciones.forEach(function (sec) {
-        sec.hidden = sec.id !== destinoId;
-      });
+      mostrarVista(destinoId);
     });
   });
 }
 
-export function configurarDialogo() {
-  const dialog = document.querySelector('#detail-dialog');
-  const btnCerrar = document.querySelector('#cerrar-popup');
+function agregarMensajeChat(texto, tipo) {
+  const historial = document.querySelector('#chat-historial');
+  if (!historial) return;
+  const burbuja = document.createElement('p');
+  burbuja.classList.add('chat-bubble', tipo === 'user' ? 'chat-bubble--user' : 'chat-bubble--assistant');
+  burbuja.textContent = texto;
+  historial.appendChild(burbuja);
+  historial.scrollTop = historial.scrollHeight;
+}
 
-  btnCerrar.addEventListener('click', function () {
-    dialog.close();
-  });
+export function pedirConfirmacion({
+  titulo = 'Confirmar acción',
+  mensaje = '¿Seguro que deseas continuar?',
+  textoConfirmar = 'Confirmar',
+  textoCancelar = 'Cancelar',
+  peligrosa = true
+} = {}) {
+  const dialog = document.querySelector('#confirm-dialog');
+  if (!dialog || typeof dialog.showModal !== 'function') {
+    throw new Error('No se encontró el diálogo de confirmación accesible.');
+  }
+  if (dialog.open) {
+    throw new Error('Ya hay una confirmación abierta.');
+  }
 
-  dialog.addEventListener('click', function (evento) {
-    if (evento.target === dialog) {
-      dialog.close();
+  const tituloEl = dialog.querySelector('#confirm-title');
+  const mensajeEl = dialog.querySelector('#confirm-message');
+  const badgeEl = dialog.querySelector('#confirm-badge');
+  const btnConfirmar = dialog.querySelector('#confirm-accept');
+  const btnCancelar = dialog.querySelector('#confirm-cancel');
+  if (!tituloEl || !mensajeEl || !btnConfirmar || !btnCancelar) {
+    throw new Error('El diálogo de confirmación no tiene todos sus controles.');
+  }
+
+  tituloEl.textContent = titulo;
+  mensajeEl.textContent = mensaje;
+  btnConfirmar.textContent = textoConfirmar;
+  btnCancelar.textContent = textoCancelar;
+
+  if (badgeEl) {
+    badgeEl.remove();
+  }
+
+  btnConfirmar.classList.toggle('button--danger', peligrosa);
+
+  return new Promise(function (resolve, reject) {
+    function limpiarEventos() {
+      dialog.removeEventListener('close', alCerrar);
+      dialog.removeEventListener('click', alClickFondo);
+    }
+
+    function alCerrar() {
+      limpiarEventos();
+      resolve(dialog.returnValue === 'confirm');
+    }
+
+    function alClickFondo(evento) {
+      if (evento.target === dialog) {
+        dialog.close('cancel');
+      }
+    }
+
+    dialog.addEventListener('close', alCerrar, { once: true });
+    dialog.addEventListener('click', alClickFondo);
+    dialog.returnValue = 'cancel';
+
+    try {
+      dialog.showModal();
+      btnCancelar.focus();
+    } catch (error) {
+      limpiarEventos();
+      reject(error);
     }
   });
+}
+
+export function configurarDialogo() {
+  const detailDialog = document.querySelector('#detail-dialog');
+  const btnCerrarDetail = document.querySelector('#cerrar-popup');
+  const sessionDialog = document.querySelector('#session-dialog');
+  const btnCerrarSesion = document.querySelector('#cerrar-modal-sesion');
+  const btnCancelarSesion = document.querySelector('#btn-cancelar-sesion');
+  const formSesion = document.querySelector('#form-sesion');
+  const formChat = document.querySelector('#form-chat-ia');
+  const inputChat = document.querySelector('#chat-input');
+  const confirmDialog = document.querySelector('#confirm-dialog');
+  const btnConfirmAccept = document.querySelector('#confirm-accept');
+  const btnConfirmCancel = document.querySelector('#confirm-cancel');
+
+  if (confirmDialog && btnConfirmAccept && btnConfirmCancel) {
+    btnConfirmAccept.addEventListener('click', function () {
+      confirmDialog.close('confirm');
+    });
+    btnConfirmCancel.addEventListener('click', function () {
+      confirmDialog.close('cancel');
+    });
+  }
+
+  if (btnCerrarDetail && detailDialog) {
+    btnCerrarDetail.addEventListener('click', function () { detailDialog.close(); });
+    detailDialog.addEventListener('click', function (evento) {
+      if (evento.target === detailDialog) detailDialog.close();
+    });
+  }
+
+  let confirmandoCierreSesion = false;
+
+  async function intentarCerrarModalSesion() {
+    if (!sessionDialog || !sessionDialog.open || confirmandoCierreSesion) return;
+
+    confirmandoCierreSesion = true;
+    try {
+      let descartar = true;
+      if (sesionConCambios) {
+        descartar = await pedirConfirmacion({
+          titulo: '¿Salir sin guardar?',
+          mensaje: 'Tienes cambios sin guardar en esta jornada. ¿Quieres salir igualmente?',
+          textoConfirmar: 'Salir sin guardar',
+          textoCancelar: 'Seguir editando',
+          peligrosa: false
+        });
+      }
+
+      if (descartar) {
+        sesionConCambios = false;
+        sessionDialog.close();
+      }
+    } finally {
+      confirmandoCierreSesion = false;
+    }
+  }
+
+  if (sessionDialog) {
+    if (btnCerrarSesion) {
+      btnCerrarSesion.addEventListener('click', intentarCerrarModalSesion);
+    }
+    if (btnCancelarSesion) {
+      btnCancelarSesion.addEventListener('click', intentarCerrarModalSesion);
+    }
+    sessionDialog.addEventListener('click', function (evento) {
+      if (evento.target === sessionDialog) intentarCerrarModalSesion();
+    });
+    sessionDialog.addEventListener('cancel', function (evento) {
+      evento.preventDefault();
+      intentarCerrarModalSesion();
+    });
+  }
+
+  document.querySelectorAll('[data-abrir-registro]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      abrirModalSesion(obtenerFechaHoyISO(), null);
+    });
+  });
+
+  if (formSesion) {
+    formSesion.addEventListener('input', function () {
+      sesionConCambios = true;
+    });
+
+    formSesion.querySelectorAll('input[name="cumplimientoPlan"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        sesionConCambios = true;
+        sincronizarPanelInfraccion();
+      });
+    });
+
+    formSesion.addEventListener('submit', async function (evento) {
+      evento.preventDefault();
+      const fechaValor = document.querySelector('#ses-fecha')?.value;
+      const esEdicion = document.querySelector('#session-dialog-title')?.textContent === 'Editar jornada';
+      const confirmado = await pedirConfirmacion({
+        titulo: esEdicion ? '¿Guardar cambios en la jornada?' : '¿Guardar jornada?',
+        mensaje: 'Se registrará la jornada del ' + formatearFechaLarga(fechaValor) + '.',
+        textoConfirmar: 'Confirmar guardado',
+        textoCancelar: 'Volver a revisar',
+        peligrosa: false
+      });
+      if (!confirmado) return;
+      sesionConCambios = false;
+      sessionDialog?.close();
+      const avisoEstado = document.querySelector('#estado-sesion');
+      if (avisoEstado) {
+        avisoEstado.className = 'alert';
+        avisoEstado.textContent = '';
+      }
+      const alertaDashboard = document.createElement('p');
+      alertaDashboard.className = 'alert alert--success';
+      alertaDashboard.setAttribute('role', 'status');
+      alertaDashboard.textContent = 'Jornada guardada correctamente.';
+      const main = document.querySelector('main');
+      if (main) {
+        main.prepend(alertaDashboard);
+        setTimeout(function () { alertaDashboard.remove(); }, 4000);
+      }
+      // limpiado
+      evento.preventDefault();
+      sesionConCambios = false;
+      const estado = document.querySelector('#estado-sesion');
+      if (estado) {
+        // limpiado
+        // limpiado
+      }
+    });
+  }
+
+  if (formChat && inputChat) {
+    const responderConsulta = function (consulta) {
+      const limpia = consulta.trim();
+      if (!limpia) return;
+      agregarMensajeChat(limpia, 'user');
+      inputChat.value = '';
+      agregarMensajeChat(
+        'Consulta registrada sobre tu jornada actual. Recuerda respetar el límite de 500 € diarios y no aumentar el tamaño de posición tras una pérdida.',
+        'assistant'
+      );
+    };
+
+    formChat.addEventListener('submit', function (evento) {
+      evento.preventDefault();
+      responderConsulta(inputChat.value);
+    });
+
+    document.querySelectorAll('[data-chat-prompt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        responderConsulta(btn.getAttribute('data-chat-prompt') || '');
+      });
+    });
+  }
 }
