@@ -1,6 +1,7 @@
 const URL_API = 'http://localhost:3000';
 const CLAVE_RECUERDO_CONTACTO = 'orbita_recuerdo_contacto';
 const DIAS_CADUCIDAD_CONTACTO = 7;
+const CLAVE_SESION_USUARIO = 'orbita_sesion_activa';
 
 export async function obtenerTodos(coleccion, parametros = null) {
   const query = parametros && parametros.toString() ? '?' + parametros.toString() : '';
@@ -58,18 +59,20 @@ export async function borrar(coleccion, id) {
   return respuesta.json();
 }
 
-/* Guarda el último nombre y correo de contacto con fecha de caducidad en milisegundos */
-export function guardarRecuerdoContacto(nombre, correo) {
+/* Guarda los datos de contacto del último envío con fecha de caducidad en milisegundos */
+export function guardarRecuerdoContacto(nombre, correo, telefono = '', prefiereLlamada = false) {
   const milisegundosCaducidad = DIAS_CADUCIDAD_CONTACTO * 24 * 60 * 60 * 1000;
   const registro = {
     nombre: nombre,
     correo: correo,
+    telefono: telefono,
+    prefiereLlamada: Boolean(prefiereLlamada),
     expiraEn: Date.now() + milisegundosCaducidad
   };
   localStorage.setItem(CLAVE_RECUERDO_CONTACTO, JSON.stringify(registro));
 }
 
-/* Recupera el nombre y correo recordados; si ha caducado, lo elimina y devuelve null */
+/* Recupera los datos de contacto recordados; si han caducado, los elimina y devuelve null */
 export function obtenerRecuerdoContacto() {
   const texto = localStorage.getItem(CLAVE_RECUERDO_CONTACTO);
   if (!texto) {
@@ -82,17 +85,34 @@ export function obtenerRecuerdoContacto() {
     return null;
   }
 
-  return registro;
+  return {
+    nombre: registro.nombre || '',
+    correo: registro.correo || '',
+    telefono: registro.telefono || '',
+    prefiereLlamada: registro.prefiereLlamada === true,
+    expiraEn: registro.expiraEn
+  };
 }
-
-const CLAVE_SESION_USUARIO = 'orbita_sesion_activa';
 
 export function iniciarSesionActiva(usuario) {
   const sesion = {
     id: usuario.id,
     nombre: usuario.nombre,
     correo: usuario.correo,
-    cuentaLabel: 'Axi Select · Fase Incubation'
+    cuentaLabel: 'Axi Select · Fase Incubation',
+    demo: false
+  };
+  sessionStorage.setItem(CLAVE_SESION_USUARIO, JSON.stringify(sesion));
+  return sesion;
+}
+
+export function iniciarSesionDemo() {
+  const sesion = {
+    id: 'demo',
+    nombre: 'Trader Demo',
+    correo: 'demo@trading.local',
+    cuentaLabel: 'Modo demostración · datos locales',
+    demo: true
   };
   sessionStorage.setItem(CLAVE_SESION_USUARIO, JSON.stringify(sesion));
   return sesion;
@@ -103,6 +123,75 @@ export function obtenerSesionActiva() {
   return texto ? JSON.parse(texto) : null;
 }
 
+export function esSesionDemo() {
+  const sesion = obtenerSesionActiva();
+  return Boolean(sesion && sesion.demo);
+}
+
 export function cerrarSesionActiva() {
   sessionStorage.removeItem(CLAVE_SESION_USUARIO);
+}
+
+const DATOS_DEMO = {
+  cuentas: [
+    { id: 1, nombre: 'Cuenta Principal', limiteDiario: 500, drawdownMax: 10 },
+    { id: 2, nombre: 'Cuenta Prácticas', limiteDiario: 300, drawdownMax: 8 }
+  ],
+  sesiones: [
+    { id: 1, fecha: '2026-10-01', dia: 1, cuentaId: 1, resultado: '+1.5R', resultadoR: 1.5, dentroPlan: true, infracciones: 0, resumen: 'Apertura limpia respetando el stop.' },
+    { id: 2, fecha: '2026-10-02', dia: 2, cuentaId: 1, resultado: '+2.0R', resultadoR: 2, dentroPlan: true, infracciones: 0, resumen: 'Buena gestión del objetivo.' },
+    { id: 3, fecha: '2026-10-05', dia: 5, cuentaId: 1, resultado: '-1.0R', resultadoR: -1, dentroPlan: true, infracciones: 0, resumen: 'Pérdida controlada dentro del riesgo.' },
+    { id: 4, fecha: '2026-10-07', dia: 7, cuentaId: 1, resultado: '+1.8R', resultadoR: 1.8, dentroPlan: true, infracciones: 0, resumen: 'Jornada constante en la sesión de Londres.' },
+    { id: 5, fecha: '2026-10-09', dia: 9, cuentaId: 1, resultado: '+0.8R', resultadoR: 0.8, dentroPlan: false, infracciones: 1, resumen: 'Cierre anticipado tras volatilidad inicial.' },
+    { id: 6, fecha: '2026-10-12', dia: 12, cuentaId: 1, resultado: '+2.2R', resultadoR: 2.2, dentroPlan: true, infracciones: 0, resumen: 'Jornada excelente dentro del plan.' },
+    { id: 7, fecha: '2026-10-14', dia: 14, cuentaId: 2, resultado: '-0.5R', resultadoR: -0.5, dentroPlan: true, infracciones: 0, resumen: 'Pocas entradas y disciplina correcta.' },
+    { id: 8, fecha: '2026-10-16', dia: 16, cuentaId: 2, resultado: '+1.2R', resultadoR: 1.2, dentroPlan: true, infracciones: 0, resumen: 'Ejecución calmada sin sobreoperar.' },
+    { id: 9, fecha: '2026-10-19', dia: 19, cuentaId: 1, resultado: '+1.0R', resultadoR: 1, dentroPlan: true, infracciones: 0, resumen: 'Buen control emocional en la jornada.' },
+    { id: 10, fecha: '2026-10-21', dia: 21, cuentaId: 2, resultado: '-1.0R', resultadoR: -1, dentroPlan: false, infracciones: 1, resumen: 'Entrada impulsiva tras noticia.' }
+  ],
+  usuarios: [
+    { id: 1, nombre: 'demo', correo: 'demo@trading.local', fechaNacimiento: '2000-01-01', aceptaCondiciones: true }
+  ],
+  mensajes: [
+    { id: 1, nombre: 'demo', correo: 'demo@trading.local', telefono: '', motivo: 'Consulta general', prefiereLlamada: false, mensaje: 'Mensaje de ejemplo en modo demostración.', fechaEnvio: '2026-10-21' }
+  ]
+};
+
+export function obtenerDatosDemo(coleccion, parametros = null) {
+  const base = Array.isArray(DATOS_DEMO[coleccion]) ? DATOS_DEMO[coleccion].slice() : [];
+  if (!parametros) {
+    return base;
+  }
+
+  let resultado = base;
+  const texto = (parametros.get('q') || '').trim().toLowerCase();
+  if (texto) {
+    resultado = resultado.filter(function (item) {
+      return Object.values(item).some(function (valor) {
+        return String(valor).toLowerCase().includes(texto);
+      });
+    });
+  }
+
+  const dentroPlan = parametros.get('dentroPlan');
+  if (dentroPlan === 'true' || dentroPlan === 'false') {
+    const esperado = dentroPlan === 'true';
+    resultado = resultado.filter(function (item) {
+      return item.dentroPlan === esperado;
+    });
+  }
+
+  const sort = parametros.get('_sort');
+  const order = parametros.get('_order') === 'asc' ? 'asc' : 'desc';
+  if (sort) {
+    resultado.sort(function (a, b) {
+      const va = a[sort];
+      const vb = b[sort];
+      if (va === vb) return 0;
+      if (va > vb) return order === 'asc' ? 1 : -1;
+      return order === 'asc' ? -1 : 1;
+    });
+  }
+
+  return resultado;
 }

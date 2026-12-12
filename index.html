@@ -12,14 +12,18 @@
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
   <header class="navbar">
-    <div class="o-container navbar__inner">
-      <a class="navbar__brand" href="#sec-dashboard" data-seccion="sec-dashboard">Trading Journal</a>
+    <div class="o-container navbar__inner navbar__inner--compact">
+      <a class="navbar__brand" href="#sec-dashboard" data-seccion="sec-dashboard">
+        <img class="navbar__logo" src="img/logo.svg" alt="" width="28" height="28" aria-hidden="true">
+        <span>Diario de Trading</span>
+      </a>
 
-      <nav class="main-nav" aria-label="Navegación principal">
-        <ul class="main-nav__list" role="list">
+      <nav class="main-nav" id="nav-principal" aria-label="Navegación principal" data-requiere-sesion hidden>
+        <ul class="main-nav__list">
           <li>
-            <a class="main-nav__link" href="#sec-dashboard" data-seccion="sec-dashboard" aria-current="page">Dashboard</a>
+            <a class="main-nav__link" href="#sec-dashboard" data-seccion="sec-dashboard" aria-current="page">Panel diario</a>
           </li>
           <li>
             <a class="main-nav__link" href="#sec-diario" data-seccion="sec-diario">Diario</a>
@@ -31,101 +35,169 @@
       </nav>
 
       <div class="navbar__actions o-cluster">
-        <button class="button button--secondary" id="btn-tema" type="button" aria-pressed="false">Tema</button>
-        <button class="button button--secondary" id="btn-perfil" type="button" popovertarget="menu-usuario">Usuario</button>
+        <button class="button button--secondary navbar__theme-button" id="btn-tema" type="button" aria-pressed="false">
+          <span class="icon icon--moon icon--sm" aria-hidden="true"></span>
+          <span class="navbar__theme-label" id="btn-tema-texto">Tema</span>
+        </button>
+        <button class="button button--secondary navbar__profile-button" id="btn-perfil" type="button" popovertarget="menu-usuario">
+          <span class="icon icon--user icon--sm" aria-hidden="true"></span>
+          <span class="navbar__profile-label" id="btn-perfil-texto">Cuenta</span>
+        </button>
 
-        <div class="user-menu o-stack" id="menu-usuario" popover>
+        <nav class="user-menu o-stack" id="menu-usuario" popover aria-label="Menú de cuenta">
           <div class="user-menu__header">
-            <p class="user-menu__name" id="usuario-activo-nombre">Invitado</p>
-            <p class="user-menu__plan" id="usuario-activo-cuenta">Sin sesión activa</p>
+            <img class="user-menu__avatar" src="img/avatar-perfil.webp" alt="Avatar del trader" width="40" height="40">
+            <div class="o-stack">
+              <p class="user-menu__name" id="usuario-activo-nombre">Invitado</p>
+              <p class="user-menu__plan" id="usuario-activo-cuenta">Sin sesión activa</p>
+            </div>
           </div>
-          <ul class="user-menu__list o-stack" role="list">
+          <ul class="user-menu__list o-stack">
             <li>
-              <button class="user-menu__link" type="button" data-seccion="sec-usuarios" popovertarget="menu-usuario" popovertargetaction="hide">Ajustes de perfil y usuarios</button>
+              <button class="user-menu__link" type="button" data-seccion="sec-usuarios" popovertarget="menu-usuario" popovertargetaction="hide">Acceso y cuenta</button>
             </li>
-            <li>
+            <li data-requiere-sesion hidden>
               <button class="user-menu__link" type="button" data-seccion="sec-contacto" popovertarget="menu-usuario" popovertargetaction="hide">Soporte y límites de riesgo</button>
             </li>
           </ul>
-          <button class="button button--secondary user-menu__logout" id="btn-cerrar-sesion" type="button" hidden>Cerrar sesión</button>
-        </div>
+          <button class="button button--secondary user-menu__logout" id="btn-cerrar-sesion" type="button" popovertarget="menu-usuario" popovertargetaction="hide" hidden>Cerrar sesión</button>
+        </nav>
       </div>
     </div>
   </header>
 
-  <main class="o-container o-stack">
-    <!-- Pantalla 1: Dashboard -->
-    <section id="sec-dashboard" class="view o-stack" aria-labelledby="title-dashboard">
+  <main class="o-container o-stack" id="contenido-principal">
+    <!-- Pantalla 1: Panel diario -->
+    <section id="sec-dashboard" class="view o-stack" aria-labelledby="title-dashboard" data-vista-privada hidden>
       <header class="o-stack">
-        <h1 id="title-dashboard">Dashboard</h1>
-        <p class="view__subtitle">Resumen general de disciplina y calendario de jornadas operadas.</p>
+        <h1 id="title-dashboard">Panel diario</h1>
+        <p class="view__subtitle" id="dashboard-subtitulo">Resumen de margen de riesgo y disciplina de las últimas jornadas.</p>
       </header>
 
-      <ul id="resumen-metricas" class="o-grid" role="list" aria-label="Indicadores principales"></ul>
+      <ul id="resumen-metricas" class="o-grid" aria-label="Indicadores principales"></ul>
 
       <div class="o-bento">
-        <article class="card o-stack">
+        <section class="bento-panel o-stack" aria-labelledby="calendario-mes-titulo">
+          <header class="card__header calendar__header">
+            <div class="o-stack">
+              <div class="calendar__month-row" role="group" aria-label="Navegar por meses">
+                <button class="button button--ghost button--icon" id="btn-mes-anterior" type="button" aria-label="Mes anterior">
+                  <span class="icon icon--chevron-left" aria-hidden="true"></span>
+                </button>
+                <h2 class="card__title" id="calendario-mes-titulo" aria-live="polite" aria-atomic="true">Calendario de jornadas</h2>
+                <button class="button button--ghost button--icon" id="btn-mes-siguiente" type="button" aria-label="Mes siguiente">
+                  <span class="icon icon--chevron-right" aria-hidden="true"></span>
+                </button>
+              </div>
+              <p class="card__meta">Pulsa cualquier día para ver el resumen, editarlo o registrar una jornada.</p>
+            </div>
+            <button class="button button--pill" type="button" data-abrir-registro>
+              <span class="icon icon--plus icon--sm" aria-hidden="true"></span>
+              <span>Nueva jornada</span>
+            </button>
+          </header>
+
+          <ol class="calendar-weekdays" aria-hidden="true">
+            <li>L</li><li>M</li><li>X</li><li>J</li><li>V</li><li>S</li><li>D</li>
+          </ol>
+          <div id="calendario-dias" class="calendar-grid"></div>
+        </section>
+
+        <section class="bento-panel o-stack" aria-labelledby="title-rendimiento">
           <header class="card__header">
             <div class="o-stack">
-              <h2 class="card__title" id="calendario-mes-titulo">Diario de Sesiones</h2>
-              <p class="card__meta">Pulsa un día operado para ver la ficha completa.</p>
+              <h2 class="card__title" id="title-rendimiento">Evolución del rendimiento</h2>
+              <p class="card__meta">Resultado acumulado en múltiplos de riesgo (R) en el periodo activo.</p>
             </div>
-            <button class="button button--pill" id="btn-ir-diario" type="button" data-seccion="sec-diario">+ Registrar sesión</button>
           </header>
-
-          <div class="calendar-weekdays" aria-hidden="true">
-            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
-          </div>
-          <div id="calendario-dias" class="calendar-grid"></div>
-        </article>
-
-        <article class="card o-stack">
-          <header class="card__header">
-            <h2 class="card__title">Rendimiento acumulado (Equity)</h2>
-          </header>
-          <p class="card__meta">Evolución neta de las sesiones registradas en el periodo.</p>
           <div id="resumen-rendimiento" class="o-stack"></div>
-        </article>
+        </section>
       </div>
-    </section>
 
-    <!-- Pantalla 2: Diario -->
-    <section id="sec-diario" class="view o-stack" aria-labelledby="title-diario" hidden>
-      <header class="o-stack">
-        <h2 id="title-diario">Diario de sesiones</h2>
-        <p class="view__subtitle">Sección enlazada en el menú para el registro diario de operaciones.</p>
-      </header>
+      <article class="insights" aria-labelledby="title-insights">
+        <div class="o-stack">
+          <header class="insights__header">
+            <h2 class="insights__badge" id="title-insights">Revisión de disciplina</h2>
+            <span class="insights__period">Resumen del periodo activo</span>
+          </header>
+          <p class="insights__text" id="insights-resumen">
+            Tu disciplina operativa se mantiene dentro del margen diario. Las infracciones registradas coinciden con entradas impulsivas tras noticias macroeconómicas.
+          </p>
+          <ul class="insights__pills" id="insights-pills">
+            <li class="insights__pill">Esperar 15 min tras noticias</li>
+            <li class="insights__pill">Corte al 50 % del límite diario</li>
+            <li class="insights__pill">Anotar emoción al cerrar</li>
+          </ul>
+        </div>
 
-      <section class="card o-stack" aria-labelledby="titulo-fuera-plan">
-        <h3 id="titulo-fuera-plan" class="card__title">Sesiones fuera de plan</h3>
-        <p id="contador-fuera-plan" class="card__meta"></p>
-        <ul id="listado-fuera-plan" class="o-grid" role="list"></ul>
-      </section>
-
-      <article class="card o-stack">
-        <h3 class="card__title">Nuevo registro operativo</h3>
-        <p class="card__meta">Formulario interactivo.</p>
+        <footer class="insights__cta">
+          <button class="button button--tonal" id="btn-abrir-ia" type="button" popovertarget="drawer-ia">
+            <span class="icon icon--sparkles icon--sm" aria-hidden="true"></span>
+            <span>Profundizar con el copiloto</span>
+          </button>
+          <span class="card__meta">Chat contextual conectado a tu diario</span>
+        </footer>
       </article>
     </section>
 
-    <!-- Pantalla 3: Histórico -->
-    <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" hidden>
+    <!-- Pantalla 2: Diario (Preparación y alertas preventivas) -->
+    <section id="sec-diario" class="view o-stack" aria-labelledby="title-diario" data-vista-privada hidden>
+      <header class="card__header">
+        <div class="o-stack">
+          <h1 id="title-diario">Diario de jornadas</h1>
+          <p class="view__subtitle">Revisa las alertas recientes antes de abrir el mercado y anota el cierre de hoy.</p>
+        </div>
+        <button class="button button--pill" type="button" data-abrir-registro>
+          <span class="icon icon--plus icon--sm" aria-hidden="true"></span>
+          <span>Nueva jornada</span>
+        </button>
+      </header>
+
+      <div class="o-bento">
+        <article class="card o-stack" aria-labelledby="titulo-rutina-diario">
+          <header class="o-stack">
+            <h2 class="card__title" id="titulo-rutina-diario">Protocolo antes de operar</h2>
+            <p class="card__meta">Tres comprobaciones rápidas para proteger tu límite diario y evitar decisiones impulsivas.</p>
+          </header>
+          <ul class="card__list o-stack">
+            <li>Comprueba tu límite de pérdida diaria antes de lanzar la primera orden.</li>
+            <li>Revisa si hay noticias macroeconómicas relevantes en los próximos 30 minutos.</li>
+            <li>Al cerrar la jornada, registra resultado, cumplimiento del plan y notas en menos de un minuto.</li>
+          </ul>
+          <div class="o-cluster">
+            <button class="button button--secondary" type="button" popovertarget="drawer-ia">Consultar pautas de disciplina</button>
+          </div>
+        </article>
+
+        <aside class="card o-stack" aria-labelledby="titulo-fuera-plan">
+          <header class="o-stack">
+            <h2 id="titulo-fuera-plan" class="card__title">Alertas de disciplina recientes</h2>
+            <p class="card__meta">Revisa tus últimas jornadas fuera de plan antes de operar hoy.</p>
+          </header>
+          <p id="contador-fuera-plan" class="card__meta"></p>
+          <ul id="listado-fuera-plan" class="o-stack"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Pantalla 3: Histórico (Archivo y auditoría completa) -->
+    <section id="sec-historico" class="view o-stack" aria-labelledby="title-historico" data-vista-privada hidden>
       <header class="o-stack">
-        <h2 id="title-historico">Histórico de sesiones</h2>
+        <h1 id="title-historico">Histórico de jornadas</h1>
         <p class="view__subtitle">Filtra por disciplina, busca por notas o cambia el orden cronológico.</p>
       </header>
 
-      <article class="card o-stack" aria-label="Controles de búsqueda y filtrado">
+      <search class="card o-stack" aria-label="Controles de búsqueda y filtrado">
         <div class="o-grid">
           <div class="form-field">
-            <label class="form-field__label" for="busqueda-sesiones">Buscar sesión</label>
-            <input class="form-field__input" id="busqueda-sesiones" type="search" placeholder="Ej. noticias, overtrading, stop...">
+            <label class="form-field__label" for="busqueda-sesiones">Buscar jornada</label>
+            <input class="form-field__input" id="busqueda-sesiones" type="search" placeholder="Ej. noticias, sobreoperativa, impulso...">
           </div>
 
           <div class="form-field">
             <label class="form-field__label" for="filtro-plan">Estado del plan</label>
             <select class="form-field__input" id="filtro-plan">
-              <option value="">Todas las sesiones</option>
+              <option value="">Todas las jornadas</option>
               <option value="true">Dentro del plan</option>
               <option value="false">Con infracción</option>
             </select>
@@ -140,21 +212,21 @@
             </select>
           </div>
         </div>
-      </article>
+      </search>
 
-      <ul id="listado-sesiones" class="o-grid" role="list"></ul>
+      <ul id="listado-sesiones" class="o-grid"></ul>
     </section>
 
-    <!-- Pantalla 4: Usuarios (Acceso + Registro + CRUD) -->
-    <section id="sec-usuarios" class="view o-stack" aria-labelledby="title-usuarios" hidden>
+    <!-- Pantalla 4: Acceso y cuenta (visible sin sesión; datos privados ocultos) -->
+    <section id="sec-usuarios" class="view o-stack" aria-labelledby="title-usuarios">
       <header class="o-stack">
-        <h2 id="title-usuarios">Usuarios</h2>
-        <p class="card__meta">¿Necesitas ayuda con tu cuenta o permisos? <a class="link" href="#sec-contacto" data-seccion="sec-contacto">Contacta con soporte</a>.</p>
+        <h1 id="title-usuarios">Acceso y cuenta</h1>
+        <p class="card__meta" id="ayuda-acceso">Inicia sesión para ver tu diario de trading. Si aún no tienes cuenta, puedes crearla aquí.</p>
       </header>
 
       <article class="card o-stack" id="panel-login" aria-labelledby="title-login">
         <header class="card__header">
-          <h3 class="card__title" id="title-login">Iniciar sesión</h3>
+          <h2 class="card__title" id="title-login">Iniciar sesión</h2>
           <span class="badge badge--success" id="badge-sesion-activa" hidden>Conectado</span>
         </header>
 
@@ -174,9 +246,14 @@
           </div>
 
           <div class="o-cluster">
-            <button class="button" type="submit">Entrar</button>
+            <button class="button" type="submit">Iniciar sesión</button>
+            <button class="button button--secondary" id="btn-mostrar-registro" type="button">Crear cuenta</button>
           </div>
-          <p class="card__meta" id="estado-login" role="status" aria-live="polite"></p>
+          <p class="alert" id="estado-login" role="status" aria-live="polite"></p>
+          <div class="o-cluster">
+            <button class="button button--secondary" id="btn-demo" type="button">Entrar en modo demostración</button>
+            <span class="card__meta">Acceso local sin API. No guarda cambios en el servidor.</span>
+          </div>
         </form>
 
         <div id="info-sesion-activa" class="o-stack" hidden>
@@ -184,8 +261,11 @@
         </div>
       </article>
 
-      <article class="card o-stack">
-        <h3 class="card__title" id="titulo-form-usuario">Registrar nuevo usuario</h3>
+      <article class="card o-stack" id="panel-registro" aria-labelledby="titulo-form-usuario" hidden>
+        <header class="card__header">
+          <h2 class="card__title" id="titulo-form-usuario">Crear cuenta</h2>
+          <button class="button button--secondary" id="btn-mostrar-login" type="button">Ya tengo cuenta</button>
+        </header>
 
         <form id="form-registro" class="form o-stack" novalidate>
           <input type="hidden" id="reg-id" name="id" value="">
@@ -231,28 +311,28 @@
           </div>
 
           <div class="o-cluster">
-            <button class="button" id="btn-guardar-usuario" type="submit">Guardar usuario</button>
+            <button class="button" id="btn-guardar-usuario" type="submit">Crear cuenta</button>
             <button class="button button--secondary" id="btn-cancelar-edicion" type="button" hidden>Cancelar edición</button>
           </div>
-          <p class="card__meta" id="estado-registro" role="status" aria-live="polite"></p>
+          <p class="alert" id="estado-registro" role="status" aria-live="polite"></p>
         </form>
       </article>
 
-      <section class="o-stack" aria-labelledby="title-lista-usuarios">
-        <h3 id="title-lista-usuarios">Usuarios registrados</h3>
-        <ul id="listado-usuarios" class="o-grid" role="list"></ul>
+      <section class="o-stack" id="bloque-usuarios" aria-labelledby="title-lista-usuarios" data-requiere-sesion hidden>
+        <h2 id="title-lista-usuarios">Cuentas registradas</h2>
+        <ul id="listado-usuarios" class="o-grid"></ul>
       </section>
     </section>
 
     <!-- Pantalla 5: Contacto y Mensajes enviados -->
-    <section id="sec-contacto" class="view o-stack" aria-labelledby="title-contacto" hidden>
+    <section id="sec-contacto" class="view o-stack" aria-labelledby="title-contacto" data-vista-privada hidden>
       <header class="o-stack">
-        <h2 id="title-contacto">Contacto y soporte</h2>
+        <h1 id="title-contacto">Contacto y soporte</h1>
         <p class="view__subtitle">Envía consultas sobre cuentas, métricas o incidencias del diario.</p>
       </header>
 
       <article class="card o-stack">
-        <h3 class="card__title">Nuevo mensaje</h3>
+        <h2 class="card__title">Nuevo mensaje</h2>
 
         <form id="form-contacto" class="form o-stack" novalidate>
           <div class="o-grid">
@@ -281,7 +361,7 @@
               <select class="form-field__input" id="con-motivo" name="motivo" required aria-describedby="err-con-motivo">
                 <option value="">Selecciona un motivo...</option>
                 <option value="Incidencia con una cuenta">Incidencia con una cuenta</option>
-                <option value="Error en métricas o drawdown">Error en métricas o drawdown</option>
+                <option value="Error en métricas o límites de pérdida">Error en métricas o límites de pérdida</option>
                 <option value="Sugerencia de mejora">Sugerencia de mejora</option>
                 <option value="Consulta general">Consulta general</option>
               </select>
@@ -308,27 +388,27 @@
           <div class="o-cluster">
             <button class="button" type="submit">Enviar mensaje</button>
           </div>
-          <p class="card__meta" id="estado-contacto" role="status" aria-live="polite"></p>
+          <p class="alert" id="estado-contacto" role="status" aria-live="polite"></p>
         </form>
       </article>
 
       <article class="card o-stack" aria-labelledby="title-guia-ayuda">
-        <h3 class="card__title" id="title-guia-ayuda">Guía de ayuda operativa</h3>
+        <h2 class="card__title" id="title-guia-ayuda">Guía de ayuda operativa</h2>
         <pre class="card__meta card__meta--pre" id="texto-ayuda"></pre>
       </article>
 
       <section class="o-stack" aria-labelledby="title-mensajes">
-        <h3 id="title-mensajes">Mensajes enviados</h3>
-        <ul id="listado-mensajes" class="o-grid" role="list"></ul>
+        <h2 id="title-mensajes">Mensajes enviados</h2>
+        <ul id="listado-mensajes" class="o-grid"></ul>
       </section>
     </section>
   </main>
 
   <footer class="footer">
     <div class="o-container footer__inner">
-      <p class="footer__copy">Trading Journal</p>
-      <nav aria-label="Enlaces secundarios">
-        <ul class="footer__list" role="list">
+      <p class="footer__copy">Diario de Trading</p>
+      <nav aria-label="Enlaces secundarios" data-requiere-sesion hidden>
+        <ul class="footer__list">
           <li>
             <a class="footer__link" href="#sec-contacto" data-seccion="sec-contacto">Contacto</a>
           </li>
@@ -337,15 +417,178 @@
     </div>
   </footer>
 
-  <!-- Diálogo nativo para el detalle de la sesión -->
+  <!-- Panel lateral nativo (Popover API) para el Copiloto Operativo -->
+  <aside class="drawer" id="drawer-ia" popover aria-labelledby="drawer-ia-title">
+    <header class="drawer__header">
+      <div class="o-stack">
+        <h2 class="drawer__title" id="drawer-ia-title">Copiloto operativo</h2>
+        <p class="drawer__status">En línea · Conectado a tu diario</p>
+      </div>
+      <button class="button button--icon button--ghost" type="button" popovertarget="drawer-ia" popovertargetaction="hide" aria-label="Cerrar copiloto">
+        <span class="icon icon--close" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <p class="drawer__context" id="drawer-ia-contexto">
+      Contexto cargado: Octubre 2026 (+7,0 R · 9 de 11 dentro del plan)
+    </p>
+
+    <div class="chat-thread" id="chat-historial" role="log" aria-live="polite" aria-label="Conversación con el copiloto operativo">
+      <p class="chat-bubble chat-bubble--user">
+        ¿Qué patrón ves en mis jornadas con infracción este mes?
+      </p>
+      <p class="chat-bubble chat-bubble--assistant">
+        Tus dos rupturas del plan (9 y 21 de octubre) ocurrieron tras volatilidad por noticias. En las jornadas donde respetas las reglas acumulas un balance claramente positivo; esperar 15 minutos tras un dato macro evitaría la mayoría de entradas impulsivas.
+      </p>
+      <p class="chat-bubble chat-bubble--user">
+        ¿Cómo protejo hoy el margen diario si empiezo en negativo?
+      </p>
+      <p class="chat-bubble chat-bubble--assistant">
+        Con un límite de 500 € diarios, fija una pausa obligatoria si pierdes 250 € (50 %). Cierra gráficos 20 minutos y registra cómo te sientes antes de valorar otra entrada.
+      </p>
+    </div>
+
+    <footer class="drawer__footer">
+      <div class="chat-suggestions" role="group" aria-label="Consultas rápidas">
+        <button class="chip chip--action" type="button" data-chat-prompt="Analiza mi colchón de pérdida actual">Analizar margen de pérdida</button>
+        <button class="chip chip--action" type="button" data-chat-prompt="Dame una pauta psicológica antes de abrir mercado">Revisión psicológica</button>
+      </div>
+
+      <form class="chat-composer" id="form-chat-ia">
+        <label class="u-visually-hidden" for="chat-input">Consulta al copiloto sobre gestión o emociones</label>
+        <input class="form-field__input chat-composer__input" id="chat-input" type="text" placeholder="Escribe tu consulta..." autocomplete="off">
+        <button class="button chat-composer__send" type="submit">
+          <span class="icon icon--send icon--sm" aria-hidden="true"></span>
+          <span>Enviar</span>
+        </button>
+      </form>
+    </footer>
+  </aside>
+
+  <!-- Diálogo 1: Popup de resumen del día -->
   <dialog class="dialog" id="detail-dialog" aria-labelledby="dialog-title">
     <header class="dialog__header">
-      <h2 class="dialog__title" id="dialog-title">Detalle de la sesión</h2>
-      <button class="button button--secondary" id="cerrar-popup" type="button">Cerrar</button>
+      <h2 class="dialog__title" id="dialog-title">Resumen de la jornada</h2>
+      <button class="button button--icon button--ghost" id="cerrar-popup" type="button" aria-label="Cerrar resumen">
+        <span class="icon icon--close" aria-hidden="true"></span>
+      </button>
     </header>
     <div class="dialog__body o-stack" id="contenido-popup"></div>
   </dialog>
 
+  <!-- Diálogo 2: Modal compacto de registro / edición de jornada sin scroll -->
+  <dialog class="dialog dialog--wide" id="session-dialog" aria-labelledby="session-dialog-title">
+    <header class="dialog__header">
+      <div class="o-stack">
+        <h2 class="dialog__title" id="session-dialog-title">Registrar jornada</h2>
+        <p class="card__meta" id="session-dialog-subtitle">Evalúa tu disciplina al cierre de la jornada.</p>
+      </div>
+      <button class="button button--icon button--ghost" id="cerrar-modal-sesion" type="button" aria-label="Cerrar registro de jornada">
+        <span class="icon icon--close" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <div class="dialog__body">
+      <form id="form-sesion" class="form form--compact" novalidate>
+        <div class="form__row form__row--triple">
+          <div class="form-field">
+            <label class="form-field__label" for="ses-fecha">Fecha</label>
+            <input class="form-field__input" id="ses-fecha" name="fecha" type="date" required aria-describedby="err-ses-fecha">
+            <p class="form-field__error" id="err-ses-fecha" aria-live="polite"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="ses-cuenta">Cuenta operada</label>
+            <select class="form-field__input" id="ses-cuenta" name="cuentaId" required aria-describedby="err-ses-cuenta">
+              <option value="">Selecciona cuenta</option>
+              <option value="1">Cuenta Principal</option>
+              <option value="2">Cuenta Prácticas</option>
+            </select>
+            <p class="form-field__error" id="err-ses-cuenta" aria-live="polite"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="ses-resultado">Resultado neto (R)</label>
+            <input class="form-field__input" id="ses-resultado" name="resultadoR" type="number" step="0.1" placeholder="Ej. 1,5 o -1,0" aria-describedby="err-ses-resultado">
+            <p class="form-field__error" id="err-ses-resultado" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <fieldset class="segmented-control" aria-labelledby="lbl-ses-plan">
+          <legend class="form-field__label" id="lbl-ses-plan">¿Operaste 100 % dentro del plan?</legend>
+          <label class="segmented-control__option segmented-control__option--success">
+            <input class="u-visually-hidden" type="radio" name="cumplimientoPlan" value="optimo" checked>
+            <span>Sí (Plan cumplido)</span>
+          </label>
+          <label class="segmented-control__option segmented-control__option--error">
+            <input class="u-visually-hidden" type="radio" name="cumplimientoPlan" value="infraccion">
+            <span>No (Infracción)</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="infraction-panel" id="grupo-motivos" hidden>
+          <legend class="u-visually-hidden">Detalles de la infracción</legend>
+          <div class="infraction-panel__grid">
+            <fieldset class="form-field">
+              <legend class="form-field__label">Motivo del desvío (opcional)</legend>
+              <div class="chip-group">
+                <label class="chip">
+                  <input class="u-visually-hidden" type="checkbox" name="motivos" value="Sobreoperativa">
+                  <span>Sobreoperativa</span>
+                </label>
+                <label class="chip">
+                  <input class="u-visually-hidden" type="checkbox" name="motivos" value="Entrada anticipada">
+                  <span>Entrada anticipada</span>
+                </label>
+                <label class="chip">
+                  <input class="u-visually-hidden" type="checkbox" name="motivos" value="Apalancamiento excesivo">
+                  <span>Apalancamiento excesivo</span>
+                </label>
+                <label class="chip">
+                  <input class="u-visually-hidden" type="checkbox" name="motivos" value="Mover el stop">
+                  <span>Mover el stop</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="form-field infraction-panel__count">
+              <label class="form-field__label" for="ses-infracciones">N.º infracciones</label>
+              <input class="form-field__input" id="ses-infracciones" name="infracciones" type="number" min="1" max="10" value="1" aria-describedby="err-ses-infracciones">
+              <p class="form-field__error" id="err-ses-infracciones" aria-live="polite"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form-field">
+          <label class="form-field__label" for="ses-notas">Notas de ejecución y contexto psicológico</label>
+          <textarea class="form-field__input form-field__input--textarea" id="ses-notas" name="notas" rows="2" placeholder="Describe el contexto de mercado, gestión del riesgo o emociones sentidas..." aria-describedby="err-ses-notas"></textarea>
+          <p class="form-field__error" id="err-ses-notas" aria-live="polite"></p>
+        </div>
+
+        <p class="alert" id="estado-sesion" role="status" aria-live="polite"></p>
+
+        <footer class="dialog__actions">
+          <button class="button button--secondary" id="btn-cancelar-sesion" type="button">Cancelar</button>
+          <button class="button" id="btn-guardar-sesion" type="submit">Guardar jornada</button>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+  <dialog class="dialog dialog--confirm" id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <header class="dialog__header">
+      <div class="o-stack">
+        <span class="badge badge--error" id="confirm-badge">Acción irreversible</span>
+        <h2 class="dialog__title" id="confirm-title">Confirmar acción</h2>
+      </div>
+    </header>
+    <div class="dialog__body o-stack">
+      <p class="dialog__message" id="confirm-message"></p>
+      <footer class="dialog__actions">
+        <button class="button button--secondary" id="confirm-cancel" type="button">Cancelar</button>
+        <button class="button button--danger" id="confirm-accept" type="button">Confirmar</button>
+      </footer>
+    </div>
+  </dialog>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -10,7 +10,10 @@ import {
   guardarRecuerdoContacto,
   obtenerRecuerdoContacto,
   iniciarSesionActiva,
+  iniciarSesionDemo,
   obtenerSesionActiva,
+  esSesionDemo,
+  obtenerDatosDemo,
   cerrarSesionActiva
 } from './almacen.js';
 import {
@@ -23,13 +26,44 @@ import {
   validarTelefono,
   validarLongitudTexto
 } from './validacion.js';
+import { pedirConfirmacion } from './ui.js';
 
 const COLECCION_USUARIOS = 'usuarios';
 const COLECCION_MENSAJES = 'mensajes';
 
-function mostrarEstadoFormulario(idParrafo, mensaje) {
+/* Lee de la API real o de los datos locales según la sesión activa */
+async function obtenerListado(coleccion) {
+  if (esSesionDemo()) {
+    return obtenerDatosDemo(coleccion);
+  }
+  return obtenerTodos(coleccion);
+}
+
+/* Bloquea las escrituras de red en modo demostración sin romper la interfaz */
+function avisarModoDemo(idEstado) {
+  if (!esSesionDemo()) {
+    return false;
+  }
+  mostrarEstadoFormulario(
+    idEstado,
+    'Modo demostración: los cambios no se guardan en la API.',
+    'warning'
+  );
+  return true;
+}
+
+function notificarCambioSesion() {
+  document.dispatchEvent(new window.CustomEvent('tj:sesion-cambiada'));
+}
+
+function mostrarEstadoFormulario(idParrafo, mensaje, tipoAlerta = null) {
   const parrafo = document.querySelector(idParrafo);
   if (parrafo) {
+    parrafo.classList.add('alert');
+    parrafo.classList.remove('alert--success', 'alert--warning', 'alert--error');
+    if (tipoAlerta) {
+      parrafo.classList.add('alert--' + tipoAlerta);
+    }
     parrafo.textContent = mensaje;
   }
 }
@@ -78,26 +112,60 @@ function sincronizarInterfazSesion() {
   const infoSesion = document.querySelector('#info-sesion-activa');
   const textoSesion = document.querySelector('#texto-sesion-activa');
   const badgeSesion = document.querySelector('#badge-sesion-activa');
+  const panelRegistro = document.querySelector('#panel-registro');
+  const ayudaAcceso = document.querySelector('#ayuda-acceso');
+  const tituloLogin = document.querySelector('#title-login');
+  const textoPerfil = document.querySelector('#btn-perfil-texto');
 
   if (sesion) {
-    if (btnPerfil) { btnPerfil.textContent = sesion.nombre; }
+    if (textoPerfil) {
+      textoPerfil.textContent = sesion.nombre;
+    } else if (btnPerfil) {
+      const textoSuplementario = btnPerfil.querySelector('span:not(.icon)');
+      if (textoSuplementario) {
+        textoSuplementario.textContent = sesion.nombre;
+      }
+    }
     if (nombreEl) { nombreEl.textContent = sesion.nombre; }
     if (cuentaEl) { cuentaEl.textContent = sesion.cuentaLabel; }
     if (btnCerrar) { btnCerrar.hidden = false; }
     if (formLogin) { formLogin.hidden = true; }
     if (infoSesion) { infoSesion.hidden = false; }
     if (badgeSesion) { badgeSesion.hidden = false; }
+    if (panelRegistro) { panelRegistro.hidden = true; }
+    if (tituloLogin) { tituloLogin.textContent = sesion.demo ? 'Sesión de demostración' : 'Cuenta activa'; }
+    if (ayudaAcceso) {
+      ayudaAcceso.textContent = sesion.demo
+        ? 'Estás en modo demostración: los datos son locales y los cambios no se envían a la API.'
+        : 'Sesión iniciada. Puedes gestionar tu cuenta o cerrar sesión cuando termines.';
+    }
     if (textoSesion) {
-      textoSesion.textContent = 'Sesión iniciada como ' + sesion.nombre + ' (' + sesion.correo + '). Puedes editar y borrar registros.';
+      if (sesion.demo) {
+        textoSesion.textContent = 'Modo demostración activo como ' + sesion.nombre + '. Los cambios no se guardan en la API.';
+      } else {
+        textoSesion.textContent = 'Sesión iniciada como ' + sesion.nombre + ' (' + sesion.correo + '). Puedes editar y borrar registros.';
+      }
     }
   } else {
-    if (btnPerfil) { btnPerfil.textContent = 'Usuario'; }
+    if (textoPerfil) {
+      textoPerfil.textContent = 'Cuenta';
+    } else if (btnPerfil) {
+      const textoSuplementario = btnPerfil.querySelector('span:not(.icon)');
+      if (textoSuplementario) {
+        textoSuplementario.textContent = 'Cuenta';
+      }
+    }
     if (nombreEl) { nombreEl.textContent = 'Invitado'; }
     if (cuentaEl) { cuentaEl.textContent = 'Sin sesión activa'; }
     if (btnCerrar) { btnCerrar.hidden = true; }
     if (formLogin) { formLogin.hidden = false; }
     if (infoSesion) { infoSesion.hidden = true; }
     if (badgeSesion) { badgeSesion.hidden = true; }
+    if (panelRegistro) { panelRegistro.hidden = true; }
+    if (tituloLogin) { tituloLogin.textContent = 'Iniciar sesión'; }
+    if (ayudaAcceso) {
+      ayudaAcceso.textContent = 'Inicia sesión para ver tu diario de trading. Si aún no tienes cuenta, puedes crearla aquí.';
+    }
     if (textoSesion) { textoSesion.textContent = ''; }
   }
 }
@@ -107,6 +175,7 @@ export function configurarSesionUsuario() {
   const inputNombre = document.querySelector('#login-nombre');
   const inputCorreo = document.querySelector('#login-correo');
   const btnCerrar = document.querySelector('#btn-cerrar-sesion');
+  const btnDemo = document.querySelector('#btn-demo');
 
   if (inputNombre) {
     inputNombre.addEventListener('blur', validarNombreLogin);
@@ -146,7 +215,7 @@ export function configurarSesionUsuario() {
         const encontrados = await obtenerTodos(COLECCION_USUARIOS, parametros);
 
         if (encontrados.length === 0) {
-          mostrarEstadoFormulario('#estado-login', 'Acceso denegado: no existe ningún usuario con ese nombre y correo.');
+          mostrarEstadoFormulario('#estado-login', 'Acceso denegado: no existe ningún usuario con ese nombre y correo.', 'error');
           return;
         }
 
@@ -155,21 +224,43 @@ export function configurarSesionUsuario() {
         limpiarErroresLogin();
         mostrarEstadoFormulario('#estado-login', '');
         sincronizarInterfazSesion();
-        await pintarUsuarios();
-        await pintarMensajes();
+        notificarCambioSesion();
       } catch (error) {
-        mostrarEstadoFormulario('#estado-login', 'Error al comprobar el acceso: ' + error.message);
+        mostrarEstadoFormulario(
+          '#estado-login',
+          'No se pudo conectar con la API (' + error.message + '). Revisa que json-server esté levantado o entra en modo demostración.',
+          'error'
+        );
       }
+    });
+  }
+
+  if (btnDemo) {
+    btnDemo.addEventListener('click', function () {
+      iniciarSesionDemo();
+      limpiarErroresLogin();
+      if (formLogin) { formLogin.reset(); }
+      sincronizarInterfazSesion();
+      notificarCambioSesion();
     });
   }
 
   if (btnCerrar) {
     btnCerrar.addEventListener('click', async function () {
+      const confirmar = await pedirConfirmacion({
+        titulo: '¿Cerrar sesión actual?',
+        mensaje: 'Volverás al modo invitado y tendrás que iniciar sesión de nuevo para editar o eliminar registros.',
+        textoConfirmar: 'Cerrar sesión',
+        textoCancelar: 'Mantener sesión',
+        peligrosa: false
+      });
+      if (!confirmar) return;
+
       cerrarSesionActiva();
       sincronizarInterfazSesion();
-      mostrarEstadoFormulario('#estado-login', 'Sesión cerrada correctamente.');
-      await pintarUsuarios();
-      await pintarMensajes();
+      cancelarEdicionUsuario();
+      mostrarEstadoFormulario('#estado-login', 'Sesión cerrada correctamente.', 'success');
+      notificarCambioSesion();
     });
   }
 
@@ -242,9 +333,13 @@ function cancelarEdicionUsuario() {
   const formulario = document.querySelector('#form-registro');
   formulario.reset();
   document.querySelector('#reg-id').value = '';
-  document.querySelector('#titulo-form-usuario').textContent = 'Registrar nuevo usuario';
-  document.querySelector('#btn-guardar-usuario').textContent = 'Guardar usuario';
+  document.querySelector('#titulo-form-usuario').textContent = 'Crear cuenta';
+  document.querySelector('#btn-guardar-usuario').textContent = 'Crear cuenta';
   document.querySelector('#btn-cancelar-edicion').hidden = true;
+  const panelRegistro = document.querySelector('#panel-registro');
+  if (panelRegistro && obtenerSesionActiva()) {
+    panelRegistro.hidden = true;
+  }
   limpiarErroresUsuario();
 }
 
@@ -259,30 +354,34 @@ function cargarUsuarioParaEditar(usuario) {
   document.querySelector('#reg-fecha').value = usuario.fechaNacimiento;
   document.querySelector('#reg-condiciones').checked = usuario.aceptaCondiciones;
 
-  document.querySelector('#titulo-form-usuario').textContent = 'Editar usuario: ' + usuario.nombre;
-  document.querySelector('#btn-guardar-usuario').textContent = 'Actualizar usuario';
+  document.querySelector('#titulo-form-usuario').textContent = 'Editar cuenta: ' + usuario.nombre;
+  document.querySelector('#btn-guardar-usuario').textContent = 'Guardar cambios de cuenta';
   document.querySelector('#btn-cancelar-edicion').hidden = false;
+  const panelRegistro = document.querySelector('#panel-registro');
+  if (panelRegistro) {
+    panelRegistro.hidden = false;
+  }
   document.querySelector('#reg-nombre').focus();
 }
 
-/* Lee los usuarios del servidor REST y construye sus tarjetas en el DOM */
+/* Lee las cuentas del servidor REST (o del modo demo) y construye sus tarjetas */
 export async function pintarUsuarios() {
   const contenedor = document.querySelector('#listado-usuarios');
   contenedor.textContent = '';
 
   const liCargando = document.createElement('li');
   liCargando.classList.add('card__meta');
-  liCargando.textContent = 'Cargando usuarios...';
+  liCargando.textContent = 'Cargando cuentas...';
   contenedor.appendChild(liCargando);
 
   try {
-    const usuarios = await obtenerTodos(COLECCION_USUARIOS);
+    const usuarios = await obtenerListado(COLECCION_USUARIOS);
     contenedor.textContent = '';
 
     if (usuarios.length === 0) {
       const liVacio = document.createElement('li');
       liVacio.classList.add('card__meta');
-      liVacio.textContent = 'Todavía no hay usuarios registrados.';
+      liVacio.textContent = 'Todavía no hay cuentas registradas.';
       contenedor.appendChild(liVacio);
       return;
     }
@@ -304,7 +403,7 @@ export async function pintarUsuarios() {
 
       const badge = document.createElement('span');
       badge.classList.add('badge', 'badge--success');
-      badge.textContent = esActivo ? 'Sesión actual' : 'Activo';
+      badge.textContent = esActivo ? 'Cuenta actual' : 'Activa';
 
       header.appendChild(titulo);
       header.appendChild(badge);
@@ -328,15 +427,23 @@ export async function pintarUsuarios() {
         const btnEditar = document.createElement('button');
         btnEditar.type = 'button';
         btnEditar.classList.add('button', 'button--secondary');
-        btnEditar.textContent = 'Editar';
+        const iconoEditar = document.createElement('span');
+        iconoEditar.classList.add('icon', 'icon--pencil', 'icon--sm');
+        iconoEditar.setAttribute('aria-hidden', 'true');
+        const textoEditar = document.createElement('span');
+        textoEditar.textContent = 'Editar';
+        btnEditar.appendChild(iconoEditar);
+        btnEditar.appendChild(textoEditar);
         btnEditar.addEventListener('click', async function () {
           try {
-            const encontrado = await obtenerPorId(COLECCION_USUARIOS, usuario.id);
+            const encontrado = esSesionDemo()
+              ? obtenerDatosDemo(COLECCION_USUARIOS).find(function (item) { return item.id === usuario.id; })
+              : await obtenerPorId(COLECCION_USUARIOS, usuario.id);
             if (encontrado) {
               cargarUsuarioParaEditar(encontrado);
             }
           } catch (error) {
-            mostrarEstadoFormulario('#estado-registro', 'Error al cargar usuario: ' + error.message);
+            mostrarEstadoFormulario('#estado-registro', 'Error al cargar la cuenta: ' + error.message, 'error');
           }
         });
 
@@ -345,7 +452,17 @@ export async function pintarUsuarios() {
         btnBorrar.classList.add('button', 'button--danger');
         btnBorrar.textContent = 'Borrar';
         btnBorrar.addEventListener('click', async function () {
-          if (!confirm('¿Seguro que quieres eliminar este usuario?')) {
+          if (avisarModoDemo('#estado-registro')) {
+            return;
+          }
+          const confirmar = await pedirConfirmacion({
+            titulo: '¿Eliminar cuenta?',
+            mensaje: 'Vas a eliminar la cuenta de «' + usuario.nombre + '». Esta acción es permanente y no se puede deshacer.',
+            textoConfirmar: 'Eliminar cuenta',
+            textoCancelar: 'Cancelar',
+            peligrosa: true
+          });
+          if (!confirmar) {
             return;
           }
           try {
@@ -356,12 +473,13 @@ export async function pintarUsuarios() {
             if (String(sesionActual.id) === String(usuario.id)) {
               cerrarSesionActiva();
               sincronizarInterfazSesion();
+              notificarCambioSesion();
             }
-            mostrarEstadoFormulario('#estado-registro', 'Usuario eliminado correctamente.');
+            mostrarEstadoFormulario('#estado-registro', 'Cuenta eliminada correctamente.', 'success');
             await pintarUsuarios();
             await pintarMensajes();
           } catch (error) {
-            mostrarEstadoFormulario('#estado-registro', 'Error al borrar usuario: ' + error.message);
+            mostrarEstadoFormulario('#estado-registro', 'Error al borrar la cuenta: ' + error.message, 'error');
           }
         });
 
@@ -371,7 +489,7 @@ export async function pintarUsuarios() {
       } else {
         const aviso = document.createElement('p');
         aviso.classList.add('card__meta');
-        aviso.textContent = 'Inicia sesión para editar o eliminar usuarios.';
+        aviso.textContent = 'Inicia sesión para editar o eliminar cuentas.';
         article.appendChild(aviso);
       }
 
@@ -381,9 +499,9 @@ export async function pintarUsuarios() {
   } catch (error) {
     contenedor.textContent = '';
     const liError = document.createElement('li');
-    liError.classList.add('card__meta');
+    liError.classList.add('alert', 'alert--error');
     liError.setAttribute('role', 'alert');
-    liError.textContent = 'Error al cargar usuarios: ' + error.message;
+    liError.textContent = 'Error al cargar cuentas: ' + error.message;
     contenedor.appendChild(liError);
   }
 }
@@ -397,6 +515,31 @@ export function configurarFormularioRegistro() {
   const inputFecha = document.querySelector('#reg-fecha');
   const inputCondiciones = document.querySelector('#reg-condiciones');
   const btnCancelar = document.querySelector('#btn-cancelar-edicion');
+  const btnMostrarRegistro = document.querySelector('#btn-mostrar-registro');
+  const btnMostrarLogin = document.querySelector('#btn-mostrar-login');
+  const panelRegistro = document.querySelector('#panel-registro');
+
+  if (btnMostrarRegistro && panelRegistro) {
+    btnMostrarRegistro.addEventListener('click', function () {
+      panelRegistro.hidden = false;
+      mostrarEstadoFormulario('#estado-registro', '');
+      inputNombre.focus();
+    });
+  }
+
+  if (btnMostrarLogin && panelRegistro) {
+    btnMostrarLogin.addEventListener('click', function () {
+      if (esModoEdicionUsuario()) {
+        cancelarEdicionUsuario();
+      }
+      panelRegistro.hidden = true;
+      mostrarEstadoFormulario('#estado-registro', '');
+      const inputLogin = document.querySelector('#login-nombre');
+      if (inputLogin) {
+        inputLogin.focus();
+      }
+    });
+  }
 
   inputNombre.addEventListener('blur', validarNombreUsuario);
   inputNombre.addEventListener('input', function () {
@@ -412,12 +555,19 @@ export function configurarFormularioRegistro() {
     }
   });
 
-  inputPassword.addEventListener('blur', validarPasswordUsuario);
+  /* Validación cruzada: al cambiar la contraseña se revalida la confirmación
+   * si ya tiene valor o si ya mostraba un error previo. */
+  inputPassword.addEventListener('blur', function () {
+    validarPasswordUsuario();
+    if (inputPassword2.value !== '' || inputPassword2.getAttribute('aria-invalid') === 'true') {
+      validarPassword2Usuario();
+    }
+  });
   inputPassword.addEventListener('input', function () {
     if (inputPassword.getAttribute('aria-invalid') === 'true') {
       validarPasswordUsuario();
     }
-    if (inputPassword2.getAttribute('aria-invalid') === 'true') {
+    if (inputPassword2.value !== '' || inputPassword2.getAttribute('aria-invalid') === 'true') {
       validarPassword2Usuario();
     }
   });
@@ -458,6 +608,10 @@ export function configurarFormularioRegistro() {
     if (!fechaOk) { inputFecha.focus(); return; }
     if (!condOk) { inputCondiciones.focus(); return; }
 
+    if (avisarModoDemo('#estado-registro')) {
+      return;
+    }
+
     const idEdicion = document.querySelector('#reg-id').value.trim();
     const datosUsuario = {
       nombre: inputNombre.value.trim(),
@@ -467,7 +621,7 @@ export function configurarFormularioRegistro() {
     };
 
     try {
-      mostrarEstadoFormulario('#estado-registro', 'Guardando usuario...');
+      mostrarEstadoFormulario('#estado-registro', idEdicion !== '' ? 'Guardando cambios...' : 'Creando cuenta...');
       if (idEdicion !== '') {
         const actualizado = await actualizar(COLECCION_USUARIOS, idEdicion, datosUsuario, true);
         const sesion = obtenerSesionActiva();
@@ -480,11 +634,17 @@ export function configurarFormularioRegistro() {
       }
 
       cancelarEdicionUsuario();
-      mostrarEstadoFormulario('#estado-registro', 'Usuario guardado correctamente.');
-      await pintarUsuarios();
+      mostrarEstadoFormulario(
+        '#estado-registro',
+        idEdicion !== '' ? 'Cuenta actualizada correctamente.' : 'Cuenta creada correctamente.',
+        'success'
+      );
+      if (obtenerSesionActiva()) {
+        await pintarUsuarios();
+      }
     } catch (error) {
       /* Si falla el servidor, NO llamamos a cancelarEdicionUsuario() para conservar lo escrito */
-      mostrarEstadoFormulario('#estado-registro', 'No se pudo guardar el usuario: ' + error.message);
+      mostrarEstadoFormulario('#estado-registro', 'No se pudo guardar la cuenta: ' + error.message, 'error');
     }
   });
 }
@@ -553,7 +713,7 @@ export async function pintarMensajes() {
   contenedor.appendChild(liCargando);
 
   try {
-    const mensajes = await obtenerTodos(COLECCION_MENSAJES);
+    const mensajes = await obtenerListado(COLECCION_MENSAJES);
     contenedor.textContent = '';
 
     if (mensajes.length === 0) {
@@ -611,15 +771,25 @@ export async function pintarMensajes() {
         btnBorrar.classList.add('button', 'button--danger');
         btnBorrar.textContent = 'Borrar';
         btnBorrar.addEventListener('click', async function () {
-          if (!confirm('¿Seguro que quieres borrar este mensaje?')) {
+          if (avisarModoDemo('#estado-contacto')) {
+            return;
+          }
+          const confirmar = await pedirConfirmacion({
+            titulo: '¿Eliminar mensaje?',
+            mensaje: 'Se borrará definitivamente la consulta sobre «' + msg.motivo + '».',
+            textoConfirmar: 'Eliminar mensaje',
+            textoCancelar: 'Cancelar',
+            peligrosa: true
+          });
+          if (!confirmar) {
             return;
           }
           try {
             await borrar(COLECCION_MENSAJES, msg.id);
-            mostrarEstadoFormulario('#estado-contacto', 'Mensaje eliminado correctamente.');
+            mostrarEstadoFormulario('#estado-contacto', 'Mensaje eliminado correctamente.', 'success');
             await pintarMensajes();
           } catch (error) {
-            mostrarEstadoFormulario('#estado-contacto', 'Error al borrar mensaje: ' + error.message);
+            mostrarEstadoFormulario('#estado-contacto', 'Error al borrar mensaje: ' + error.message, 'error');
           }
         });
 
@@ -638,7 +808,7 @@ export async function pintarMensajes() {
   } catch (error) {
     contenedor.textContent = '';
     const liError = document.createElement('li');
-    liError.classList.add('card__meta');
+    liError.classList.add('alert', 'alert--error');
     liError.setAttribute('role', 'alert');
     liError.textContent = 'Error al cargar mensajes: ' + error.message;
     contenedor.appendChild(liError);
@@ -700,6 +870,8 @@ export function configurarFormularioContacto() {
   if (recuerdo) {
     inputNombre.value = recuerdo.nombre;
     inputCorreo.value = recuerdo.correo;
+    inputTelefono.value = recuerdo.telefono;
+    checkLlamar.checked = recuerdo.prefiereLlamada;
   }
 
   formulario.addEventListener('submit', async function (evento) {
@@ -733,6 +905,10 @@ export function configurarFormularioContacto() {
       return;
     }
 
+    if (avisarModoDemo('#estado-contacto')) {
+      return;
+    }
+
     /* Guarda la fecha en formato ISO (AAAA-MM-DD), recuerda nombre/correo y mantiene ambos tras reset() */
     const hoy = new Date().toISOString().slice(0, 10);
     const nuevoMensaje = {
@@ -748,17 +924,25 @@ export function configurarFormularioContacto() {
     try {
       mostrarEstadoFormulario('#estado-contacto', 'Enviando mensaje...');
       await crear(COLECCION_MENSAJES, nuevoMensaje);
-      guardarRecuerdoContacto(nuevoMensaje.nombre, nuevoMensaje.correo);
+
+      guardarRecuerdoContacto(
+        nuevoMensaje.nombre,
+        nuevoMensaje.correo,
+        nuevoMensaje.telefono,
+        nuevoMensaje.prefiereLlamada
+      );
       formulario.reset();
       inputNombre.value = nuevoMensaje.nombre;
       inputCorreo.value = nuevoMensaje.correo;
+      inputTelefono.value = nuevoMensaje.telefono;
+      checkLlamar.checked = nuevoMensaje.prefiereLlamada;
       limpiarErroresContacto();
       actualizarContadorMensaje();
-      mostrarEstadoFormulario('#estado-contacto', 'Mensaje enviado correctamente.');
+      mostrarEstadoFormulario('#estado-contacto', 'Mensaje enviado correctamente.', 'success');
       await pintarMensajes();
     } catch (error) {
       /* Si falla el servidor, NO reseteamos el formulario para conservar lo escrito */
-      mostrarEstadoFormulario('#estado-contacto', 'No se pudo enviar el mensaje: ' + error.message);
+      mostrarEstadoFormulario('#estado-contacto', 'No se pudo enviar el mensaje: ' + error.message, 'error');
     }
   });
 }
