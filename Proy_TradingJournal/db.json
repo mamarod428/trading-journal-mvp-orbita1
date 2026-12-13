@@ -150,7 +150,35 @@
       "fechaNacimiento": "2007-12-24",
       "aceptaCondiciones": true,
       "id": 3
+    },
+    {
+      "nombre": "manu",
+      "correo": "manu@gmail.com",
+      "fechaNacimiento": "2007-12-24",
+      "aceptaCondiciones": true,
+      "id": 4
     }
   ],
-  "mensajes": []
+  "mensajes": [
+    {
+      "nombre": "manuel",
+      "correo": "manuel@gmail.com",
+      "telefono": "655 123 456",
+      "motivo": "Incidencia con una cuenta",
+      "prefiereLlamada": true,
+      "mensaje": "dfbewewrwbtwbrtwrwbt",
+      "fechaEnvio": "2026-12-10",
+      "id": 1
+    },
+    {
+      "nombre": "manuel",
+      "correo": "manuel@gmail.com",
+      "telefono": "655 123 456",
+      "motivo": "Error en métricas o límites de pérdida",
+      "prefiereLlamada": true,
+      "mensaje": "qwerrhbeiovqer",
+      "fechaEnvio": "2026-12-10",
+      "id": 2
+    }
+  ]
 }

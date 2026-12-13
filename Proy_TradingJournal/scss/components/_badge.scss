@@ -1,0 +1,60 @@
+﻿.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-on-surface-variant);
+  font: var(--font-caption);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge--neutral {
+  border-color: var(--color-outline);
+  color: var(--color-on-surface-variant);
+}
+
+.badge--success {
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+
+.badge--warning {
+  border-color: var(--color-primary-border);
+  color: var(--color-primary-text);
+}
+
+.badge--error {
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+}
+
+.status-tag {
+  --status-tag-color: var(--color-on-surface-variant);
+
+  display: inline-block;
+  color: var(--status-tag-color);
+  font: var(--font-caption);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-tag--success {
+  --status-tag-color: var(--color-success);
+}
+
+.status-tag--error {
+  --status-tag-color: var(--color-error);
+}
+
+.status-tag--neutral {
+  --status-tag-color: var(--color-on-surface-variant);
+}

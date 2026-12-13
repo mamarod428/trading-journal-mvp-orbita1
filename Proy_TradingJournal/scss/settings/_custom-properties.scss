@@ -1,0 +1,60 @@
+﻿@use "sass:list";
+@use "tokens" as t;
+
+:root {
+  color-scheme: light dark;
+
+  @each $name, $value in t.$primitives {
+    --#{$name}: #{$value};
+  }
+
+  @each $name, $pair in t.$semantic {
+    --color-#{$name}: light-dark(var(--#{list.nth($pair, 1)}), var(--#{list.nth($pair, 2)}));
+  }
+
+  @each $name, $value in t.$space {
+    --space-#{$name}: #{$value};
+  }
+
+  --space-05: 0.125rem;
+  --grid-min: 17rem;
+  --size-touch-target: 3rem;
+  --size-visually-hidden: 0.0625rem;
+
+  @each $name, $value in t.$radius {
+    --radius-#{$name}: #{$value};
+  }
+
+  --font-family-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-family-mono: "Chivo Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --font-display:      700 clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem)/1.2 var(--font-family-mono);
+  --font-heading-1:    700 1.5rem/1.33 var(--font-family-sans);
+  --font-heading-2:    600 1.25rem/1.4 var(--font-family-sans);
+  --font-heading-3:    600 1.125rem/1.44 var(--font-family-sans);
+  --font-body:         400 1rem/1.5 var(--font-family-sans);
+  --font-label:        600 0.875rem/1.43 var(--font-family-sans);
+  --font-caption-mono: 500 0.75rem/1.6 var(--font-family-mono);
+  --font-caption:      400 0.75rem/1.6 var(--font-family-sans);
+
+  --elevation-1: 0 1px 3px rgb(15 23 42 / 8%);
+  --elevation-2: 0 4px 12px rgb(15 23 42 / 14%);
+  --elevation-3: 0 12px 28px rgb(15 23 42 / 24%);
+  --color-backdrop: light-dark(rgb(19 20 24 / 45%), rgb(9 10 14 / 75%));
+  --color-backdrop-soft: light-dark(rgb(19 20 24 / 30%), rgb(9 10 14 / 58%));
+  --backdrop-blur: 6px;
+  --backdrop-blur-soft: 4px;
+  --dialog-wide-max: 48rem;
+  --duration-fast: 150ms;
+  --container-max: 85rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  color: var(--color-on-surface);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: var(--color-on-surface);
+}

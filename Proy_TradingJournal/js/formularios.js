@@ -86,38 +86,38 @@ function mostrarError(campo, idParrafoError, mensaje) {
 /* 0. INICIO DE SESIÓN SIMULADO (sessionStorage + json-server) */
 
 function validarNombreLogin() {
-  const campo = document.querySelector('#login-nombre');
+  const campo = document.querySelector('#login-name');
   const error = validarLongitudTexto(campo.value, 3, 40, true);
-  mostrarError(campo, '#err-login-nombre', error);
+  mostrarError(campo, '#err-login-name', error);
   return error === null;
 }
 
 function validarCorreoLogin() {
-  const campo = document.querySelector('#login-correo');
+  const campo = document.querySelector('#login-email');
   const error = validarEmail(campo.value, true);
-  mostrarError(campo, '#err-login-correo', error);
+  mostrarError(campo, '#err-login-email', error);
   return error === null;
 }
 
 function limpiarErroresLogin() {
-  mostrarError(document.querySelector('#login-nombre'), '#err-login-nombre', null);
-  mostrarError(document.querySelector('#login-correo'), '#err-login-correo', null);
+  mostrarError(document.querySelector('#login-name'), '#err-login-name', null);
+  mostrarError(document.querySelector('#login-email'), '#err-login-email', null);
 }
 
 function sincronizarInterfazSesion() {
   const sesion = obtenerSesionActiva();
-  const btnPerfil = document.querySelector('#btn-perfil');
-  const nombreEl = document.querySelector('#usuario-activo-nombre');
-  const cuentaEl = document.querySelector('#usuario-activo-cuenta');
-  const btnCerrar = document.querySelector('#btn-cerrar-sesion');
+  const btnPerfil = document.querySelector('#account-menu-toggle');
+  const nombreEl = document.querySelector('#active-user-name');
+  const cuentaEl = document.querySelector('#active-account-name');
+  const btnCerrar = document.querySelector('#sign-out-button');
   const formLogin = document.querySelector('#form-login');
-  const infoSesion = document.querySelector('#info-sesion-activa');
-  const textoSesion = document.querySelector('#texto-sesion-activa');
-  const badgeSesion = document.querySelector('#badge-sesion-activa');
-  const panelRegistro = document.querySelector('#panel-registro');
-  const ayudaAcceso = document.querySelector('#ayuda-acceso');
-  const tituloLogin = document.querySelector('#title-login');
-  const textoPerfil = document.querySelector('#btn-perfil-texto');
+  const infoSesion = document.querySelector('#active-session-info');
+  const textoSesion = document.querySelector('#active-session-description');
+  const badgeSesion = document.querySelector('#active-session-badge');
+  const panelRegistro = document.querySelector('#registration-panel');
+  const ayudaAcceso = document.querySelector('#access-help');
+  const tituloLogin = document.querySelector('#login-title');
+  const textoPerfil = document.querySelector('#account-menu-label');
 
   if (sesion) {
     if (textoPerfil) {
@@ -174,10 +174,10 @@ function sincronizarInterfazSesion() {
 
 export function configurarSesionUsuario() {
   const formLogin = document.querySelector('#form-login');
-  const inputNombre = document.querySelector('#login-nombre');
-  const inputCorreo = document.querySelector('#login-correo');
-  const btnCerrar = document.querySelector('#btn-cerrar-sesion');
-  const btnDemo = document.querySelector('#btn-demo');
+  const inputNombre = document.querySelector('#login-name');
+  const inputCorreo = document.querySelector('#login-email');
+  const btnCerrar = document.querySelector('#sign-out-button');
+  const btnDemo = document.querySelector('#demo-mode-button');
 
   if (inputNombre) {
     inputNombre.addEventListener('blur', validarNombreLogin);
@@ -200,7 +200,7 @@ export function configurarSesionUsuario() {
   if (formLogin) {
     formLogin.addEventListener('submit', async function (evento) {
       evento.preventDefault();
-      mostrarEstadoFormulario('#estado-login', '');
+      mostrarEstadoFormulario('#login-status', '');
 
       const nombreOk = validarNombreLogin();
       const correoOk = validarCorreoLogin();
@@ -213,23 +213,23 @@ export function configurarSesionUsuario() {
       parametros.set('correo', inputCorreo.value.trim());
 
       try {
-        mostrarEstadoFormulario('#estado-login', 'Comprobando credenciales...');
+        mostrarEstadoFormulario('#login-status', 'Comprobando credenciales...');
         const encontrados = await obtenerTodos(COLECCION_USUARIOS, parametros);
 
         if (encontrados.length === 0) {
-          mostrarEstadoFormulario('#estado-login', 'Acceso denegado: no existe ningún usuario con ese nombre y correo.', 'error');
+          mostrarEstadoFormulario('#login-status', 'Acceso denegado: no existe ningún usuario con ese nombre y correo.', 'error');
           return;
         }
 
         iniciarSesionActiva(encontrados[0]);
         formLogin.reset();
         limpiarErroresLogin();
-        mostrarEstadoFormulario('#estado-login', '');
+        mostrarEstadoFormulario('#login-status', '');
         sincronizarInterfazSesion();
         notificarCambioSesion();
       } catch (error) {
         mostrarEstadoFormulario(
-          '#estado-login',
+          '#login-status',
           'No se pudo conectar con la API (' + error.message + '). Revisa que json-server esté levantado o entra en modo demostración.',
           'error'
         );
@@ -261,7 +261,7 @@ export function configurarSesionUsuario() {
       cerrarSesionActiva();
       sincronizarInterfazSesion();
       cancelarEdicionUsuario();
-      mostrarEstadoFormulario('#estado-login', 'Sesión cerrada correctamente.', 'success');
+      mostrarEstadoFormulario('#login-status', 'Sesión cerrada correctamente.', 'success');
       notificarCambioSesion();
     });
   }
@@ -272,9 +272,9 @@ export function configurarSesionUsuario() {
 /* 0.b PLAN DE ESTRATEGIA (localStorage por perfil) */
 
 const CAMPOS_PLAN_ESTRATEGIA = [
-  { vista: '#est-ver-entrada', campo: '#est-entrada', clave: 'entrada' },
-  { vista: '#est-ver-salida', campo: '#est-salida', clave: 'salida' },
-  { vista: '#est-ver-invalidacion', campo: '#est-invalidacion', clave: 'invalidacion' }
+  { vista: '#strategy-entry-display', campo: '#strategy-entry', clave: 'entrada' },
+  { vista: '#strategy-exit-display', campo: '#strategy-exit', clave: 'salida' },
+  { vista: '#strategy-invalidation-display', campo: '#strategy-invalidation', clave: 'invalidacion' }
 ];
 
 let planEstrategiaPorDefecto = null;
@@ -309,13 +309,13 @@ function limpiarErroresPlanEstrategia() {
       campo.removeAttribute('aria-invalid');
     }
   });
-  mostrarEstadoFormulario('#estado-estrategia', '');
+  mostrarEstadoFormulario('#strategy-status', '');
 }
 
 function mostrarLecturaPlanEstrategia() {
-  const lectura = document.querySelector('#estrategia-lectura');
-  const formulario = document.querySelector('#form-estrategia');
-  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  const lectura = document.querySelector('#strategy-reading');
+  const formulario = document.querySelector('#strategy-form');
+  const btnEditar = document.querySelector('#edit-strategy-button');
 
   if (formulario) { formulario.hidden = true; }
   if (lectura) { lectura.hidden = false; }
@@ -323,9 +323,9 @@ function mostrarLecturaPlanEstrategia() {
 }
 
 function abrirEdicionPlanEstrategia() {
-  const lectura = document.querySelector('#estrategia-lectura');
-  const formulario = document.querySelector('#form-estrategia');
-  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  const lectura = document.querySelector('#strategy-reading');
+  const formulario = document.querySelector('#strategy-form');
+  const btnEditar = document.querySelector('#edit-strategy-button');
 
   CAMPOS_PLAN_ESTRATEGIA.forEach(function (item) {
     const campo = document.querySelector(item.campo);
@@ -336,12 +336,12 @@ function abrirEdicionPlanEstrategia() {
     }
   });
 
-  mostrarEstadoFormulario('#estado-estrategia', '');
+  mostrarEstadoFormulario('#strategy-status', '');
   if (lectura) { lectura.hidden = true; }
   if (btnEditar) { btnEditar.hidden = true; }
   if (formulario) { formulario.hidden = false; }
 
-  const primeraRegla = document.querySelector('#est-entrada');
+  const primeraRegla = document.querySelector('#strategy-entry');
   if (primeraRegla) { primeraRegla.focus(); }
 }
 
@@ -349,7 +349,7 @@ function cancelarEdicionPlanEstrategia() {
   limpiarErroresPlanEstrategia();
   mostrarLecturaPlanEstrategia();
 
-  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  const btnEditar = document.querySelector('#edit-strategy-button');
   if (btnEditar) { btnEditar.focus(); }
 }
 
@@ -382,7 +382,7 @@ function manejarEnvioPlanEstrategia(evento) {
   const resultado = validarReglasPlanEstrategia();
   if (resultado.primerVacio) {
     mostrarEstadoFormulario(
-      '#estado-estrategia',
+      '#strategy-status',
       'Completa las tres reglas del plan antes de guardar.',
       'error'
     );
@@ -392,7 +392,7 @@ function manejarEnvioPlanEstrategia(evento) {
 
   if (!guardarPlanEstrategia(resultado.plan)) {
     mostrarEstadoFormulario(
-      '#estado-estrategia',
+      '#strategy-status',
       'No se pudo guardar el plan en este navegador. Revisa el almacenamiento local.',
       'error'
     );
@@ -401,16 +401,16 @@ function manejarEnvioPlanEstrategia(evento) {
 
   aplicarPlanEstrategiaLectura(resultado.plan);
   limpiarErroresPlanEstrategia();
-  mostrarEstadoFormulario('#estado-estrategia', 'Plan de estrategia guardado.', 'success');
+  mostrarEstadoFormulario('#strategy-status', 'Plan de estrategia guardado.', 'success');
   mostrarLecturaPlanEstrategia();
 
-  const btnEditar = document.querySelector('#btn-editar-estrategia');
+  const btnEditar = document.querySelector('#edit-strategy-button');
   if (btnEditar) { btnEditar.focus(); }
 }
 
 /* Carga el plan del perfil activo; sin sesión, restaura los textos del HTML */
 export function cargarPlanEstrategia() {
-  const formulario = document.querySelector('#form-estrategia');
+  const formulario = document.querySelector('#strategy-form');
   if (!formulario) {
     return;
   }
@@ -424,9 +424,9 @@ export function cargarPlanEstrategia() {
 }
 
 export function configurarPlanEstrategia() {
-  const formulario = document.querySelector('#form-estrategia');
-  const btnEditar = document.querySelector('#btn-editar-estrategia');
-  const btnCancelar = document.querySelector('#btn-cancelar-estrategia');
+  const formulario = document.querySelector('#strategy-form');
+  const btnEditar = document.querySelector('#edit-strategy-button');
+  const btnCancelar = document.querySelector('#cancel-strategy-button');
   if (!formulario || !btnEditar || !btnCancelar) {
     return;
   }
@@ -441,73 +441,73 @@ export function configurarPlanEstrategia() {
 /* 1. REGISTRO Y CRUD DE USUARIOS */
 
 function esModoEdicionUsuario() {
-  const campoId = document.querySelector('#reg-id');
+  const campoId = document.querySelector('#registration-record-id');
   return campoId && campoId.value.trim() !== '';
 }
 
 function validarNombreUsuario() {
-  const campo = document.querySelector('#reg-nombre');
+  const campo = document.querySelector('#registration-name');
   const error = validarLongitudTexto(campo.value, 3, 40, true);
-  mostrarError(campo, '#err-reg-nombre', error);
+  mostrarError(campo, '#err-registration-name', error);
   return error === null;
 }
 
 function validarCorreoUsuario() {
-  const campo = document.querySelector('#reg-correo');
+  const campo = document.querySelector('#registration-email');
   const error = validarEmail(campo.value, true);
-  mostrarError(campo, '#err-reg-correo', error);
+  mostrarError(campo, '#err-registration-email', error);
   return error === null;
 }
 
 function validarPasswordUsuario() {
-  const campo = document.querySelector('#reg-password');
+  const campo = document.querySelector('#registration-password');
   const obligatoria = !esModoEdicionUsuario();
   const error = validarContrasena(campo.value, 8, obligatoria);
-  mostrarError(campo, '#err-reg-password', error);
+  mostrarError(campo, '#err-registration-password', error);
   return error === null;
 }
 
 function validarPassword2Usuario() {
-  const campo = document.querySelector('#reg-password2');
-  const pass1 = document.querySelector('#reg-password').value;
+  const campo = document.querySelector('#registration-password-confirmation');
+  const pass1 = document.querySelector('#registration-password').value;
   const obligatoria = !esModoEdicionUsuario();
   const error = validarRepetirContrasena(campo.value, pass1, obligatoria);
-  mostrarError(campo, '#err-reg-password2', error);
+  mostrarError(campo, '#registration-password-confirmation-error', error);
   return error === null;
 }
 
 function validarFechaUsuario() {
-  const campo = document.querySelector('#reg-fecha');
+  const campo = document.querySelector('#registration-birth-date');
   const error = validarFechaNacimiento(campo.value, 18);
-  mostrarError(campo, '#err-reg-fecha', error);
+  mostrarError(campo, '#err-registration-birth-date', error);
   return error === null;
 }
 
 function validarCondicionesUsuario() {
-  const campo = document.querySelector('#reg-condiciones');
+  const campo = document.querySelector('#registration-terms');
   const error = validarCasilla(campo.checked, 'Debes aceptar las condiciones de uso.');
-  mostrarError(campo, '#err-reg-condiciones', error);
+  mostrarError(campo, '#err-registration-terms', error);
   return error === null;
 }
 
 function limpiarErroresUsuario() {
-  mostrarError(document.querySelector('#reg-nombre'), '#err-reg-nombre', null);
-  mostrarError(document.querySelector('#reg-correo'), '#err-reg-correo', null);
-  mostrarError(document.querySelector('#reg-password'), '#err-reg-password', null);
-  mostrarError(document.querySelector('#reg-password2'), '#err-reg-password2', null);
-  mostrarError(document.querySelector('#reg-fecha'), '#err-reg-fecha', null);
-  mostrarError(document.querySelector('#reg-condiciones'), '#err-reg-condiciones', null);
+  mostrarError(document.querySelector('#registration-name'), '#err-registration-name', null);
+  mostrarError(document.querySelector('#registration-email'), '#err-registration-email', null);
+  mostrarError(document.querySelector('#registration-password'), '#err-registration-password', null);
+  mostrarError(document.querySelector('#registration-password-confirmation'), '#registration-password-confirmation-error', null);
+  mostrarError(document.querySelector('#registration-birth-date'), '#err-registration-birth-date', null);
+  mostrarError(document.querySelector('#registration-terms'), '#err-registration-terms', null);
 }
 
 /* Restaura el formulario de usuarios al estado inicial de alta */
 function cancelarEdicionUsuario() {
-  const formulario = document.querySelector('#form-registro');
+  const formulario = document.querySelector('#registration-form');
   formulario.reset();
-  document.querySelector('#reg-id').value = '';
-  document.querySelector('#titulo-form-usuario').textContent = 'Crear cuenta';
-  document.querySelector('#btn-guardar-usuario').textContent = 'Crear cuenta';
-  document.querySelector('#btn-cancelar-edicion').hidden = true;
-  const panelRegistro = document.querySelector('#panel-registro');
+  document.querySelector('#registration-record-id').value = '';
+  document.querySelector('#user-form-title').textContent = 'Crear cuenta';
+  document.querySelector('#save-user-button').textContent = 'Crear cuenta';
+  document.querySelector('#cancel-account-edit-button').hidden = true;
+  const panelRegistro = document.querySelector('#registration-panel');
   if (panelRegistro && obtenerSesionActiva()) {
     panelRegistro.hidden = true;
   }
@@ -517,27 +517,27 @@ function cancelarEdicionUsuario() {
 /* Rellena el formulario con un usuario existente para actualizarlo (contraseña opcional) */
 function cargarUsuarioParaEditar(usuario) {
   limpiarErroresUsuario();
-  document.querySelector('#reg-id').value = String(usuario.id);
-  document.querySelector('#reg-nombre').value = usuario.nombre;
-  document.querySelector('#reg-correo').value = usuario.correo;
-  document.querySelector('#reg-password').value = '';
-  document.querySelector('#reg-password2').value = '';
-  document.querySelector('#reg-fecha').value = usuario.fechaNacimiento;
-  document.querySelector('#reg-condiciones').checked = usuario.aceptaCondiciones;
+  document.querySelector('#registration-record-id').value = String(usuario.id);
+  document.querySelector('#registration-name').value = usuario.nombre;
+  document.querySelector('#registration-email').value = usuario.correo;
+  document.querySelector('#registration-password').value = '';
+  document.querySelector('#registration-password-confirmation').value = '';
+  document.querySelector('#registration-birth-date').value = usuario.fechaNacimiento;
+  document.querySelector('#registration-terms').checked = usuario.aceptaCondiciones;
 
-  document.querySelector('#titulo-form-usuario').textContent = 'Editar cuenta: ' + usuario.nombre;
-  document.querySelector('#btn-guardar-usuario').textContent = 'Guardar cambios de cuenta';
-  document.querySelector('#btn-cancelar-edicion').hidden = false;
-  const panelRegistro = document.querySelector('#panel-registro');
+  document.querySelector('#user-form-title').textContent = 'Editar cuenta: ' + usuario.nombre;
+  document.querySelector('#save-user-button').textContent = 'Guardar cambios de cuenta';
+  document.querySelector('#cancel-account-edit-button').hidden = false;
+  const panelRegistro = document.querySelector('#registration-panel');
   if (panelRegistro) {
     panelRegistro.hidden = false;
   }
-  document.querySelector('#reg-nombre').focus();
+  document.querySelector('#registration-name').focus();
 }
 
 /* Lee las cuentas del servidor REST (o del modo demo) y construye sus tarjetas */
 export async function pintarUsuarios() {
-  const contenedor = document.querySelector('#listado-usuarios');
+  const contenedor = document.querySelector('#accounts-list');
   contenedor.textContent = '';
 
   const liCargando = document.createElement('li');
@@ -614,7 +614,7 @@ export async function pintarUsuarios() {
               cargarUsuarioParaEditar(encontrado);
             }
           } catch (error) {
-            mostrarEstadoFormulario('#estado-registro', 'Error al cargar la cuenta: ' + error.message, 'error');
+            mostrarEstadoFormulario('#registration-status', 'Error al cargar la cuenta: ' + error.message, 'error');
           }
         });
 
@@ -623,7 +623,7 @@ export async function pintarUsuarios() {
         btnBorrar.classList.add('button', 'button--danger');
         btnBorrar.textContent = 'Borrar';
         btnBorrar.addEventListener('click', async function () {
-          if (avisarModoDemo('#estado-registro')) {
+          if (avisarModoDemo('#registration-status')) {
             return;
           }
           const confirmar = await pedirConfirmacion({
@@ -638,7 +638,7 @@ export async function pintarUsuarios() {
           }
           try {
             await borrar(COLECCION_USUARIOS, usuario.id);
-            if (String(document.querySelector('#reg-id').value) === String(usuario.id)) {
+            if (String(document.querySelector('#registration-record-id').value) === String(usuario.id)) {
               cancelarEdicionUsuario();
             }
             if (String(sesionActual.id) === String(usuario.id)) {
@@ -646,11 +646,11 @@ export async function pintarUsuarios() {
               sincronizarInterfazSesion();
               notificarCambioSesion();
             }
-            mostrarEstadoFormulario('#estado-registro', 'Cuenta eliminada correctamente.', 'success');
+            mostrarEstadoFormulario('#registration-status', 'Cuenta eliminada correctamente.', 'success');
             await pintarUsuarios();
             await pintarMensajes();
           } catch (error) {
-            mostrarEstadoFormulario('#estado-registro', 'Error al borrar la cuenta: ' + error.message, 'error');
+            mostrarEstadoFormulario('#registration-status', 'Error al borrar la cuenta: ' + error.message, 'error');
           }
         });
 
@@ -678,22 +678,22 @@ export async function pintarUsuarios() {
 }
 
 export function configurarFormularioRegistro() {
-  const formulario = document.querySelector('#form-registro');
-  const inputNombre = document.querySelector('#reg-nombre');
-  const inputCorreo = document.querySelector('#reg-correo');
-  const inputPassword = document.querySelector('#reg-password');
-  const inputPassword2 = document.querySelector('#reg-password2');
-  const inputFecha = document.querySelector('#reg-fecha');
-  const inputCondiciones = document.querySelector('#reg-condiciones');
-  const btnCancelar = document.querySelector('#btn-cancelar-edicion');
-  const btnMostrarRegistro = document.querySelector('#btn-mostrar-registro');
-  const btnMostrarLogin = document.querySelector('#btn-mostrar-login');
-  const panelRegistro = document.querySelector('#panel-registro');
+  const formulario = document.querySelector('#registration-form');
+  const inputNombre = document.querySelector('#registration-name');
+  const inputCorreo = document.querySelector('#registration-email');
+  const inputPassword = document.querySelector('#registration-password');
+  const inputPassword2 = document.querySelector('#registration-password-confirmation');
+  const inputFecha = document.querySelector('#registration-birth-date');
+  const inputCondiciones = document.querySelector('#registration-terms');
+  const btnCancelar = document.querySelector('#cancel-account-edit-button');
+  const btnMostrarRegistro = document.querySelector('#show-registration-button');
+  const btnMostrarLogin = document.querySelector('#show-login-button');
+  const panelRegistro = document.querySelector('#registration-panel');
 
   if (btnMostrarRegistro && panelRegistro) {
     btnMostrarRegistro.addEventListener('click', function () {
       panelRegistro.hidden = false;
-      mostrarEstadoFormulario('#estado-registro', '');
+      mostrarEstadoFormulario('#registration-status', '');
       inputNombre.focus();
     });
   }
@@ -704,8 +704,8 @@ export function configurarFormularioRegistro() {
         cancelarEdicionUsuario();
       }
       panelRegistro.hidden = true;
-      mostrarEstadoFormulario('#estado-registro', '');
-      const inputLogin = document.querySelector('#login-nombre');
+      mostrarEstadoFormulario('#registration-status', '');
+      const inputLogin = document.querySelector('#login-name');
       if (inputLogin) {
         inputLogin.focus();
       }
@@ -763,7 +763,7 @@ export function configurarFormularioRegistro() {
 
   formulario.addEventListener('submit', async function (evento) {
     evento.preventDefault();
-    mostrarEstadoFormulario('#estado-registro', '');
+    mostrarEstadoFormulario('#registration-status', '');
 
     const nombreOk = validarNombreUsuario();
     const correoOk = validarCorreoUsuario();
@@ -779,11 +779,11 @@ export function configurarFormularioRegistro() {
     if (!fechaOk) { inputFecha.focus(); return; }
     if (!condOk) { inputCondiciones.focus(); return; }
 
-    if (avisarModoDemo('#estado-registro')) {
+    if (avisarModoDemo('#registration-status')) {
       return;
     }
 
-    const idEdicion = document.querySelector('#reg-id').value.trim();
+    const idEdicion = document.querySelector('#registration-record-id').value.trim();
     const datosUsuario = {
       nombre: inputNombre.value.trim(),
       correo: inputCorreo.value.trim(),
@@ -792,7 +792,7 @@ export function configurarFormularioRegistro() {
     };
 
     try {
-      mostrarEstadoFormulario('#estado-registro', idEdicion !== '' ? 'Guardando cambios...' : 'Creando cuenta...');
+      mostrarEstadoFormulario('#registration-status', idEdicion !== '' ? 'Guardando cambios...' : 'Creando cuenta...');
       if (idEdicion !== '') {
         const actualizado = await actualizar(COLECCION_USUARIOS, idEdicion, datosUsuario, true);
         const sesion = obtenerSesionActiva();
@@ -806,7 +806,7 @@ export function configurarFormularioRegistro() {
 
       cancelarEdicionUsuario();
       mostrarEstadoFormulario(
-        '#estado-registro',
+        '#registration-status',
         idEdicion !== '' ? 'Cuenta actualizada correctamente.' : 'Cuenta creada correctamente.',
         'success'
       );
@@ -815,7 +815,7 @@ export function configurarFormularioRegistro() {
       }
     } catch (error) {
       /* Si falla el servidor, NO llamamos a cancelarEdicionUsuario() para conservar lo escrito */
-      mostrarEstadoFormulario('#estado-registro', 'No se pudo guardar la cuenta: ' + error.message, 'error');
+      mostrarEstadoFormulario('#registration-status', 'No se pudo guardar la cuenta: ' + error.message, 'error');
     }
   });
 }
@@ -823,59 +823,59 @@ export function configurarFormularioRegistro() {
 /* 2. CONTACTO Y MENSAJES ENVIADOS */
 
 function validarNombreContacto() {
-  const campo = document.querySelector('#con-nombre');
+  const campo = document.querySelector('#contact-name');
   const error = validarLongitudTexto(campo.value, 2, 50, true);
-  mostrarError(campo, '#err-con-nombre', error);
+  mostrarError(campo, '#err-contact-name', error);
   return error === null;
 }
 
 function validarCorreoContacto() {
-  const campo = document.querySelector('#con-correo');
+  const campo = document.querySelector('#contact-email');
   const error = validarEmail(campo.value, true);
-  mostrarError(campo, '#err-con-correo', error);
+  mostrarError(campo, '#err-contact-email', error);
   return error === null;
 }
 
 /* Validación condicional: el teléfono solo es obligatorio si se marca la casilla de llamada */
 function validarTelefonoContacto() {
-  const campo = document.querySelector('#con-telefono');
-  const prefiereLlamada = document.querySelector('#con-llamar').checked;
+  const campo = document.querySelector('#contact-phone');
+  const prefiereLlamada = document.querySelector('#contact-call-preference').checked;
   const error = validarTelefono(campo.value, prefiereLlamada);
-  mostrarError(campo, '#err-con-telefono', error);
+  mostrarError(campo, '#err-contact-phone', error);
   return error === null;
 }
 
 function validarMotivoContacto() {
-  const campo = document.querySelector('#con-motivo');
+  const campo = document.querySelector('#contact-reason');
   const error = validarObligatorio(campo.value, 'motivo');
-  mostrarError(campo, '#err-con-motivo', error);
+  mostrarError(campo, '#err-contact-reason', error);
   return error === null;
 }
 
 function validarMensajeContacto() {
-  const campo = document.querySelector('#con-mensaje');
+  const campo = document.querySelector('#contact-message');
   const error = validarLongitudTexto(campo.value, 10, 300, true);
-  mostrarError(campo, '#err-con-mensaje', error);
+  mostrarError(campo, '#err-contact-message', error);
   return error === null;
 }
 
 function actualizarContadorMensaje() {
-  const textarea = document.querySelector('#con-mensaje');
-  const contador = document.querySelector('#contador-mensaje');
+  const textarea = document.querySelector('#contact-message');
+  const contador = document.querySelector('#message-counter');
   contador.textContent = textarea.value.length + ' / 300';
 }
 
 function limpiarErroresContacto() {
-  mostrarError(document.querySelector('#con-nombre'), '#err-con-nombre', null);
-  mostrarError(document.querySelector('#con-correo'), '#err-con-correo', null);
-  mostrarError(document.querySelector('#con-telefono'), '#err-con-telefono', null);
-  mostrarError(document.querySelector('#con-motivo'), '#err-con-motivo', null);
-  mostrarError(document.querySelector('#con-mensaje'), '#err-con-mensaje', null);
+  mostrarError(document.querySelector('#contact-name'), '#err-contact-name', null);
+  mostrarError(document.querySelector('#contact-email'), '#err-contact-email', null);
+  mostrarError(document.querySelector('#contact-phone'), '#err-contact-phone', null);
+  mostrarError(document.querySelector('#contact-reason'), '#err-contact-reason', null);
+  mostrarError(document.querySelector('#contact-message'), '#err-contact-message', null);
 }
 
 /* Lee los mensajes del servidor y construye las tarjetas con borrado condicional según sesión */
 export async function pintarMensajes() {
-  const contenedor = document.querySelector('#listado-mensajes');
+  const contenedor = document.querySelector('#sent-messages-list');
   contenedor.textContent = '';
 
   const liCargando = document.createElement('li');
@@ -942,7 +942,7 @@ export async function pintarMensajes() {
         btnBorrar.classList.add('button', 'button--danger');
         btnBorrar.textContent = 'Borrar';
         btnBorrar.addEventListener('click', async function () {
-          if (avisarModoDemo('#estado-contacto')) {
+          if (avisarModoDemo('#contact-status')) {
             return;
           }
           const confirmar = await pedirConfirmacion({
@@ -957,10 +957,10 @@ export async function pintarMensajes() {
           }
           try {
             await borrar(COLECCION_MENSAJES, msg.id);
-            mostrarEstadoFormulario('#estado-contacto', 'Mensaje eliminado correctamente.', 'success');
+            mostrarEstadoFormulario('#contact-status', 'Mensaje eliminado correctamente.', 'success');
             await pintarMensajes();
           } catch (error) {
-            mostrarEstadoFormulario('#estado-contacto', 'Error al borrar mensaje: ' + error.message, 'error');
+            mostrarEstadoFormulario('#contact-status', 'Error al borrar mensaje: ' + error.message, 'error');
           }
         });
 
@@ -987,13 +987,13 @@ export async function pintarMensajes() {
 }
 
 export function configurarFormularioContacto() {
-  const formulario = document.querySelector('#form-contacto');
-  const inputNombre = document.querySelector('#con-nombre');
-  const inputCorreo = document.querySelector('#con-correo');
-  const inputTelefono = document.querySelector('#con-telefono');
-  const checkLlamar = document.querySelector('#con-llamar');
-  const selectMotivo = document.querySelector('#con-motivo');
-  const inputMensaje = document.querySelector('#con-mensaje');
+  const formulario = document.querySelector('#contact-form');
+  const inputNombre = document.querySelector('#contact-name');
+  const inputCorreo = document.querySelector('#contact-email');
+  const inputTelefono = document.querySelector('#contact-phone');
+  const checkLlamar = document.querySelector('#contact-call-preference');
+  const selectMotivo = document.querySelector('#contact-reason');
+  const inputMensaje = document.querySelector('#contact-message');
 
   inputNombre.addEventListener('blur', validarNombreContacto);
   inputNombre.addEventListener('input', function () {
@@ -1047,7 +1047,7 @@ export function configurarFormularioContacto() {
 
   formulario.addEventListener('submit', async function (evento) {
     evento.preventDefault();
-    mostrarEstadoFormulario('#estado-contacto', '');
+    mostrarEstadoFormulario('#contact-status', '');
 
     const nombreOk = validarNombreContacto();
     const correoOk = validarCorreoContacto();
@@ -1076,7 +1076,7 @@ export function configurarFormularioContacto() {
       return;
     }
 
-    if (avisarModoDemo('#estado-contacto')) {
+    if (avisarModoDemo('#contact-status')) {
       return;
     }
 
@@ -1093,7 +1093,7 @@ export function configurarFormularioContacto() {
     };
 
     try {
-      mostrarEstadoFormulario('#estado-contacto', 'Enviando mensaje...');
+      mostrarEstadoFormulario('#contact-status', 'Enviando mensaje...');
       await crear(COLECCION_MENSAJES, nuevoMensaje);
 
       guardarRecuerdoContacto(
@@ -1109,11 +1109,11 @@ export function configurarFormularioContacto() {
       checkLlamar.checked = nuevoMensaje.prefiereLlamada;
       limpiarErroresContacto();
       actualizarContadorMensaje();
-      mostrarEstadoFormulario('#estado-contacto', 'Mensaje enviado correctamente.', 'success');
+      mostrarEstadoFormulario('#contact-status', 'Mensaje enviado correctamente.', 'success');
       await pintarMensajes();
     } catch (error) {
       /* Si falla el servidor, NO reseteamos el formulario para conservar lo escrito */
-      mostrarEstadoFormulario('#estado-contacto', 'No se pudo enviar el mensaje: ' + error.message, 'error');
+      mostrarEstadoFormulario('#contact-status', 'No se pudo enviar el mensaje: ' + error.message, 'error');
     }
   });
 }

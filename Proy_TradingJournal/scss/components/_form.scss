@@ -1,0 +1,164 @@
+﻿@use "../tools" as *;
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+fieldset.form-field {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset.form-field > legend.form-field__label {
+  margin-block-end: var(--space-2);
+  padding: 0;
+}
+
+.form-field__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.form-field__label {
+  font: var(--font-label);
+}
+
+.form-field__counter {
+  color: var(--color-on-surface-variant);
+  font: var(--font-caption-mono);
+}
+
+.form-field__input {
+  --input-bg: var(--color-surface);
+  --input-border: var(--color-outline-strong);
+  --input-color: var(--color-on-surface);
+
+  inline-size: 100%;
+  min-block-size: var(--size-touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--input-bg);
+  color: var(--input-color);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+  }
+
+  &:hover:not(:disabled) {
+    --input-border: var(--color-primary-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-invalid="true"],
+  &:user-invalid {
+    --input-border: var(--color-error);
+    --input-bg: var(--color-error-soft);
+  }
+
+  &:disabled {
+    --input-bg: var(--color-surface-subtle);
+    --input-border: var(--color-outline);
+    --input-color: var(--color-on-surface-variant);
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+select.form-field__input {
+  accent-color: var(--color-primary);
+
+  option {
+    background-color: var(--color-surface-raised);
+    color: var(--color-on-surface);
+  }
+}
+
+@supports (appearance: base-select) {
+  select.form-field__input,
+  select.form-field__input::picker(select) {
+    appearance: base-select;
+  }
+
+  select.form-field__input::picker(select) {
+    padding: var(--space-1);
+    margin-block-start: var(--space-1);
+    border: 1px solid var(--color-outline-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-raised);
+    color: var(--color-on-surface);
+    box-shadow: var(--elevation-2);
+  }
+
+  select.form-field__input::picker-icon {
+    color: var(--color-on-surface-variant);
+    transform: rotate(0deg);
+  }
+
+  select.form-field__input option {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    color: var(--color-on-surface);
+    font: var(--font-body);
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--color-surface-subtle);
+    }
+
+    &:checked {
+      background-color: var(--color-primary-soft);
+      color: var(--color-primary-text);
+    }
+  }
+
+  select.form-field__input option::checkmark {
+    color: var(--color-primary-text);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    select.form-field__input::picker-icon {
+      transition: transform var(--duration-fast) ease;
+    }
+
+    select.form-field__input:open::picker-icon {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.form-field__input--textarea {
+  min-block-size: 6rem;
+  resize: vertical;
+}
+
+.form-field__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-touch-target);
+  font: var(--font-body);
+  cursor: pointer;
+
+  &:has(input:disabled) {
+    color: var(--color-on-surface-variant);
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.form-field__error {
+  min-block-size: 1.2rem;
+  color: var(--color-error);
+  font: var(--font-caption);
+}

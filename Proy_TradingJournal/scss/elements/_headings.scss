@@ -1,0 +1,12 @@
+﻿h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 { font: var(--font-heading-1); }
+h2 { font: var(--font-heading-2); }
+h3,
+h4 { font: var(--font-heading-3); }

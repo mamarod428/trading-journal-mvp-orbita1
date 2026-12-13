@@ -1,0 +1,115 @@
+﻿// ==========================================================================
+// SETTINGS · TOKENS (Obsidian and Ink palette · No red)
+// ==========================================================================
+
+$primitives: (
+  // Neutrals (Clean bone in light mode / obsidian and charcoal in dark mode)
+  "neutral-0": #ffffff,
+  "neutral-50": #f5f4f1,
+  "neutral-100": #eceae4,
+  "neutral-200": #d8d5cc,
+  "neutral-400": #7f828d,
+  "neutral-500": #6e7486,
+  "neutral-600": #4e5363,
+  "neutral-700": #2f3340,
+  "neutral-800": #252831,
+  "neutral-900": #1c1e24,
+  "neutral-950": #131418,
+  "neutral-1000": #16181f,
+  "neutral-text-dark": #f5f6f9,
+  "neutral-muted-dark": #a8adbd,
+
+  // Brand · Ink blue / deep indigo
+  "blue-50": #eef1f8,
+  "blue-200": #c7d0e6,
+  "blue-300": #4966b0,
+  "blue-325": #526eb5,
+  "blue-400": #8ca4d8,
+  "blue-700": #27408b,
+  "blue-750": #1f3473,
+  "blue-800": #3d589e,
+  "blue-900": #313b54,
+  "blue-950": #1d2230,
+  "blue-975": #11162a,
+
+  // Success state · Eucalyptus green
+  "green-50": #edf4f0,
+  "green-200": #c5d9ce,
+  "green-400": #83b59c,
+  "green-700": #1f5942,
+  "green-800": #2d3f37,
+  "green-950": #19221e,
+
+  // Violation / anomaly state · Amethyst (no red)
+  "violet-50": #f3eff6,
+  "violet-200": #d6cbe0,
+  "violet-400": #b49bc9,
+  "violet-600": #83649a,
+  "violet-650": #7f6095,
+  "violet-700": #5e3e78,
+  "violet-750": #4d3263,
+  "violet-800": #3a3145,
+  "violet-950": #201b26
+);
+
+$semantic: (
+  // Surfaces and text
+  "surface": ("neutral-50", "neutral-950"),
+  "surface-raised": ("neutral-0", "neutral-900"),
+  "surface-subtle": ("neutral-100", "neutral-800"),
+  "on-surface": ("neutral-1000", "neutral-text-dark"),
+  "on-surface-variant": ("neutral-600", "neutral-muted-dark"),
+
+  // Overlays
+  "backdrop": ("neutral-1000", "neutral-950"),
+  "backdrop-soft": ("neutral-1000", "neutral-900"),
+
+  // Borders
+  "outline": ("neutral-200", "neutral-700"),
+  "outline-strong": ("neutral-400", "neutral-500"),
+
+  // Primary action
+  "primary": ("blue-700", "blue-300"),
+  "primary-text": ("blue-700", "blue-400"),
+  "primary-hover": ("blue-750", "blue-325"),
+  "on-primary": ("neutral-0", "neutral-text-dark"),
+  "primary-soft": ("blue-50", "blue-950"),
+  "primary-border": ("blue-200", "blue-900"),
+
+  // Operational states (no red)
+  "success": ("green-700", "green-400"),
+  "success-soft": ("green-50", "green-950"),
+  "success-border": ("green-200", "green-800"),
+
+  "warning": ("blue-700", "blue-400"),
+  "warning-soft": ("blue-50", "blue-950"),
+  "warning-border": ("blue-200", "blue-900"),
+
+  "error": ("violet-700", "violet-400"),
+  "error-soft": ("violet-50", "violet-950"),
+  "error-border": ("violet-200", "violet-800"),
+  "danger-bg": ("violet-700", "violet-650"),
+  "danger-hover": ("violet-750", "violet-600")
+);
+
+$space: (
+  "0": 0,
+  "1": 0.25rem,
+  "2": 0.5rem,
+  "3": 0.75rem,
+  "4": 1rem,
+  "5": 1.25rem,
+  "6": 1.5rem,
+  "8": 2rem,
+  "10": 2.5rem,
+  "12": 3rem,
+  "16": 4rem
+);
+
+$radius: (
+  "sm": 0.1875rem,
+  "md": 0.25rem,
+  "lg": 0.375rem,
+  "xl": 0.5rem,
+  "full": 9999px
+);

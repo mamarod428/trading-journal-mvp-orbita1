@@ -1,0 +1,77 @@
+@use "../tools" as *;
+
+.user-menu {
+  --stack-gap: var(--space-3);
+
+  inset: auto;
+  top: 4.5rem;
+  right: max(var(--space-4), calc((100vw - var(--container-max)) / 2 + var(--space-4)));
+  width: min(100% - 2 * var(--space-4), 17rem);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-raised);
+  color: var(--color-on-surface);
+  box-shadow: var(--elevation-2);
+
+  &:not(:popover-open) {
+    display: none;
+  }
+}
+
+.user-menu__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+  border-bottom: 1px solid var(--color-outline);
+}
+
+.user-menu__avatar {
+  flex-shrink: 0;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-subtle);
+  object-fit: cover;
+}
+
+.user-menu__name {
+  font: var(--font-heading-3);
+}
+
+.user-menu__plan {
+  color: var(--color-on-surface-variant);
+  font: var(--font-caption);
+}
+
+.user-menu__list {
+  --stack-gap: var(--space-1);
+}
+
+.user-menu__link {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-on-surface);
+  font: var(--font-label);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface);
+    color: var(--color-primary-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.user-menu__logout {
+  width: 100%;
+}

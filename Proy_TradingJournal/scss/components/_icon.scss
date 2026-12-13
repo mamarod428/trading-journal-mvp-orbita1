@@ -1,0 +1,57 @@
+.icon {
+  --icon-size: 1.25rem;
+
+  display: inline-block;
+  flex-shrink: 0;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.icon--sm {
+  --icon-size: 1rem;
+}
+
+.icon--sun {
+  mask-image: url("../img/icon-sun.svg");
+}
+
+.icon--moon {
+  mask-image: url("../img/icon-moon.svg");
+}
+
+.icon--user {
+  mask-image: url("../img/user.svg");
+}
+
+.icon--plus {
+  mask-image: url("../img/plus.svg");
+}
+
+.icon--bot {
+  mask-image: url("../img/bot-message-square.svg");
+}
+
+.icon--close {
+  mask-image: url("../img/x.svg");
+}
+
+.icon--send {
+  mask-image: url("../img/send.svg");
+}
+
+.icon--pencil {
+  mask-image: url("../img/icon-pencil.svg");
+}
+
+.icon--arrow-left {
+  mask-image: url("../img/arrow-right.svg");
+  transform: rotate(180deg);
+}
+
+.icon--arrow-right {
+  mask-image: url("../img/arrow-right.svg");
+}

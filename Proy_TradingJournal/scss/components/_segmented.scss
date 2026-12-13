@@ -1,0 +1,66 @@
+@use "../tools" as *;
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented-control > legend {
+  grid-column: 1 / -1;
+  max-inline-size: 100%;
+  margin-block-end: var(--space-2);
+  padding: 0;
+}
+
+.segmented-control__option {
+  --seg-bg: var(--color-surface-subtle);
+  --seg-border: var(--color-outline-strong);
+  --seg-color: var(--color-on-surface);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--size-touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--seg-border);
+  border-radius: var(--radius-md);
+  background-color: var(--seg-bg);
+  color: var(--seg-color);
+  font: var(--font-label);
+  text-align: center;
+  cursor: pointer;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  }
+
+  &:hover {
+    --seg-border: var(--color-outline-strong);
+  }
+
+  &:has(input:focus-visible) {
+    @include focus-ring();
+  }
+
+  &:has(input:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.segmented-control__option--success:has(input:checked) {
+  --seg-bg: var(--color-success-soft);
+  --seg-border: var(--color-outline-strong);
+  --seg-color: var(--color-success);
+}
+
+.segmented-control__option--error:has(input:checked) {
+  --seg-bg: var(--color-error-soft);
+  --seg-border: var(--color-outline-strong);
+  --seg-color: var(--color-error);
+}

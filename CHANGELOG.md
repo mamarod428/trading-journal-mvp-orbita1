@@ -64,3 +64,31 @@
 - **Qué devolvió:** Una reducción proporcional lineal de todos los tamaños de fuente (incluyendo textos a 11 px) y el escalado directo de los modales flotantes centrados.
 - **Qué conservé:** La reorganización en columna única con scroll vertical y la disposición de las tarjetas métricas superiores en carrusel horizontal accesible.
 - **Qué cambié y por qué:** Reducir textos a 11 px rompía la legibilidad y forzaba zoom automático en navegadores móviles. Mantuve el cuerpo de lectura en 14 px y reduje únicamente el tamaño de las cifras principales de 32 a 26 px. Descarté los modales flotantes y los transformé en **Bottom Sheets anclados abajo** (`20, 20, 0, 0`) con tirador (*drag handle: 36 × 4 px*), unificando el registro y el acceso al chat en una barra fija inferior con dianas táctiles de **48 px** adaptadas a la Ley de Fitts para uso con el pulgar.
+
+## 2026-11-25 · Arquitectura Sass con `@layer` (ITCSS) y control de `[hidden]` sin `!important`
+
+- **Qué pedí:** Criterios para organizar las hojas de estilo en Sass bajo ITCSS con `@layer` y resolver el conflicto entre el atributo HTML `[hidden]` y los `display: flex|grid` de los componentes sin recurrir a `!important`.
+- **Qué devolvió:** Una estructura modular por capas (`settings`, `generic`, `elements`, `objects`, `components`, `utilities`) junto a la propuesta inicial de forzar `[hidden] { display: none !important; }` en la capa genérica.
+- **Qué conservé:** El orden explícito de capas `@layer` y la división en parciales BEM por componente compilados en un único `css/main.css`.
+- **Qué cambié y por qué:** Rechacé el uso de `!important` para mantener `0 !important` en todo el CSS compilado. Situé `[hidden] { display: none; }` en la última capa (`@layer utilities`), donde prevalece por cascada sobre `objects` y `components`, y utilicé `:has([data-requires-session][hidden])` en `_auth.scss` para centrar la pantalla de acceso anónimo sin añadir clases extra desde JavaScript.
+
+## 2026-12-01 · Revisión de identidad visual: eliminación de rasgos genéricos y purga del ámbar
+
+- **Qué pedí:** Revisión crítica de la paleta en modo oscuro, el tratamiento de etiquetas de estado y el contraste de controles para evitar la apariencia de plantilla SaaS genérica.
+- **Qué devolvió:** Propuestas iniciales con acentos saturados en oscuro, etiquetas redondeadas con círculos `::before`, bordes izquierdos gruesos en alertas y citas, tonos ámbar para avisos y la sugerencia de introducir una nueva familia serifa en titulares.
+- **Qué conservé:** La estrategia de tokens semánticos con `light-dark()` sobre una paleta mineral contenida (azul cobalto, verde eucalipto y violeta amatista) y la reserva de `Chivo Mono` exclusivamente para magnitudes numéricas (`R`, `€`, `%`).
+- **Qué cambié y por qué:** Descarté cambiar de tipografía para preservar la trazabilidad con la guía de estilo de Órbita 2 (`Plus Jakarta Sans` + `Chivo Mono`). Eliminé los puntos `::before`, las cápsulas `rounded-full`, los bordes laterales mayores de `1 px` y cualquier tono ámbar, resolviendo los estados mediante tipografía editorial en mayúsculas y chips rectangulares con inversión de tinta.
+
+## 2026-12-08 · Reorganización de Histórico/Diario y objetivo táctil de 48 px en móvil
+
+- **Qué pedí:** Opciones para mejorar la alineación de las tarjetas de jornadas, reorientar la vista *Diario* hacia los motivos de indisciplina y adaptar el requisito de dianas táctiles de `48 px` del brief a viewports estrechos (`320 px` y `360 px`).
+- **Qué devolvió:** Mantener la tarjeta con resultado en `R` destacado dentro de *Alertas de disciplina* y forzar celdas cuadradas de `48×48 px` en el calendario añadiendo desplazamiento horizontal interno en móvil.
+- **Qué conservé:** El token `--size-touch-target: 3rem` (`48 px`) aplicado a botones, navegación, campos y chips, y la maquetación con CSS Grid de 4 filas en `.session-card` para alinear resultados y pies en *Histórico*.
+- **Qué cambié y por qué:** Descarté el scroll horizontal en el calendario porque rompe la lectura semanal y WCAG 1.4.10 (Reflow); mantuve las siete columnas documentando la excepción matemática del ancho de celda (`38×60 px` a `320 px` y `44×60 px` a `360 px`, con `60 px` de altura táctil). En *Diario*, sustituí las tarjetas anidadas por filas planas centradas en los motivos de infracción (con el resultado en tinta neutra) e incorporé el bloque *Plan de estrategia* para contrastar reglas y desvíos.
+
+## 2026-12-12 · Auditoría técnica y rigor documental para el cierre de Órbita 3
+
+- **Qué pedí:** Revisión de coherencia entre el código final, las validaciones estándar y la redacción de `ORBITA3.md` para detectar afirmaciones sin respaldo o desajustes con la implementación real.
+- **Qué devolvió:** Un listado de comprobaciones reproducibles (W3C Nu, ESLint, contraste y responsive) y un borrador documental que presentaba decisiones de diseño como hallazgos de usuarios y daba por válida una suite en `npm test`.
+- **Qué conservé:** El flujo de verificación real (`npm run build`, `npx eslint js/`, W3C Nu con `0` errores y `0` avisos en `index.html` y `componentes.html`, chequeos de contraste y pruebas responsive en claro/oscuro) y la matriz de diferencias respecto a Figma de Órbita 2.
+- **Qué cambié y por qué:** Reescribí el fundamento del sistema visual explícitamente como criterio de diseño propio (sin atribuir resultados incompletos de Lyssna a validación con usuarios), dejé constancia de que `npm test` es un placeholder y delimité el alcance estático de GitHub Pages frente a la persistencia remota correspondiente a DWEC.

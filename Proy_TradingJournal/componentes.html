@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Catálogo de Componentes · Diario de Trading</title>
+  <meta name="description" content="Sistema de diseño vivo: componentes BEM, variantes, estados accesibles y modo claro y oscuro.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+  <header class="navbar">
+    <div class="o-container navbar__inner">
+      <a class="navbar__brand" href="index.html">
+        <img class="navbar__logo" src="img/logo.svg" alt="" width="28" height="28" aria-hidden="true">
+        <span>Diario de Trading · Componentes</span>
+      </a>
+
+      <div class="navbar__actions o-cluster">
+        <button class="button button--secondary navbar__theme-button" id="theme-toggle" type="button" aria-pressed="false">
+          <span class="icon icon--moon icon--sm" aria-hidden="true"></span>
+          <span class="navbar__theme-label" id="theme-toggle-label">Modo oscuro</span>
+        </button>
+        <a class="button button--secondary" href="index.html">Volver a la aplicación</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="o-container o-stack" id="main-content">
+    <header class="o-stack">
+      <h1>Catálogo de componentes</h1>
+      <p class="view__subtitle">Bloques BEM, variantes y estados (reposo, foco, error y desactivado) verificados en esquema claro y oscuro con <code>light-dark()</code>.</p>
+    </header>
+
+    <!-- 1. Buttons and status labels -->
+    <section class="o-stack" aria-labelledby="title-catalog-buttons">
+      <h2 id="title-catalog-buttons">Botones, etiquetas y chips</h2>
+
+      <div class="o-grid">
+        <article class="card o-stack u-scheme-light">
+          <h3 class="card__title">Esquema claro</h3>
+          <div class="o-cluster">
+            <button class="button" type="button">Primario</button>
+            <button class="button button--pill" type="button">
+              <span class="icon icon--plus icon--sm" aria-hidden="true"></span>
+              <span>Nueva jornada</span>
+            </button>
+            <button class="button button--tonal" type="button">
+              <span class="icon icon--bot icon--sm" aria-hidden="true"></span>
+              <span>Tonal copiloto</span>
+            </button>
+            <button class="button button--secondary" type="button">Secundario</button>
+            <button class="button button--danger" type="button">Eliminar</button>
+            <button class="button" type="button" disabled>Desactivado</button>
+            <button class="button button--icon button--ghost" type="button" aria-label="Cerrar">
+              <span class="icon icon--close" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="user-menu__header">
+            <img class="user-menu__avatar" src="img/avatar-perfil.webp" alt="Avatar del trader" width="40" height="40">
+            <div class="o-stack">
+              <p class="user-menu__name">Manuel</p>
+              <p class="user-menu__plan">Cuenta Principal</p>
+            </div>
+          </div>
+          <div class="o-cluster">
+            <span class="badge">Sin registro</span>
+            <span class="badge badge--success">Plan cumplido</span>
+            <span class="badge badge--warning">Modo demostración</span>
+            <span class="badge badge--error">Infracción</span>
+          </div>
+          <div class="o-cluster">
+            <span class="status-tag status-tag--neutral">Sin registro</span>
+            <span class="status-tag status-tag--success">Plan cumplido</span>
+            <span class="status-tag status-tag--error">Infracción</span>
+          </div>
+          <fieldset class="chip-group">
+            <legend class="u-visually-hidden">Motivos de infracción en esquema claro</legend>
+            <label class="chip">
+              <input class="u-visually-hidden" type="checkbox" checked>
+              <span>Sobreoperativa</span>
+            </label>
+            <label class="chip">
+              <input class="u-visually-hidden" type="checkbox">
+              <span>Entrada anticipada</span>
+            </label>
+          </fieldset>
+        </article>
+
+        <article class="card o-stack u-scheme-dark">
+          <h3 class="card__title">Esquema oscuro</h3>
+          <div class="o-cluster">
+            <button class="button" type="button">Primario</button>
+            <button class="button button--pill" type="button">
+              <span class="icon icon--plus icon--sm" aria-hidden="true"></span>
+              <span>Nueva jornada</span>
+            </button>
+            <button class="button button--tonal" type="button">
+              <span class="icon icon--bot icon--sm" aria-hidden="true"></span>
+              <span>Tonal copiloto</span>
+            </button>
+            <button class="button button--secondary" type="button">Secundario</button>
+            <button class="button button--danger" type="button">Eliminar</button>
+            <button class="button" type="button" disabled>Desactivado</button>
+          </div>
+          <div class="o-cluster">
+            <span class="badge">Sin registro</span>
+            <span class="badge badge--success">Plan cumplido</span>
+            <span class="badge badge--warning">Modo demostración</span>
+            <span class="badge badge--error">Infracción</span>
+          </div>
+          <div class="o-cluster">
+            <span class="status-tag status-tag--neutral">Sin registro</span>
+            <span class="status-tag status-tag--success">Plan cumplido</span>
+            <span class="status-tag status-tag--error">Infracción</span>
+          </div>
+          <fieldset class="chip-group">
+            <legend class="u-visually-hidden">Motivos de infracción en esquema oscuro</legend>
+            <label class="chip">
+              <input class="u-visually-hidden" type="checkbox" checked>
+              <span>Sobreoperativa</span>
+            </label>
+            <label class="chip">
+              <input class="u-visually-hidden" type="checkbox">
+              <span>Entrada anticipada</span>
+            </label>
+          </fieldset>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. Semantic alerts -->
+    <section class="o-stack" aria-labelledby="title-catalog-alerts">
+      <h2 id="title-catalog-alerts">Avisos de estado y alertas</h2>
+
+      <div class="o-grid">
+        <article class="card o-stack u-scheme-light">
+          <h3 class="card__title">Esquema claro</h3>
+          <p class="alert alert--success">Cuenta actualizada correctamente.</p>
+          <p class="alert alert--warning">Modo demostración: los cambios no se guardan en la API.</p>
+          <p class="alert alert--error">Acceso denegado: no existe ninguna cuenta con ese nombre y correo.</p>
+        </article>
+
+        <article class="card o-stack u-scheme-dark">
+          <h3 class="card__title">Esquema oscuro</h3>
+          <p class="alert alert--success">Cuenta actualizada correctamente.</p>
+          <p class="alert alert--warning">Modo demostración: los cambios no se guardan en la API.</p>
+          <p class="alert alert--error">Acceso denegado: no existe ninguna cuenta con ese nombre y correo.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. Metric and session cards -->
+    <section class="o-stack" aria-labelledby="title-catalog-cards">
+      <h2 id="title-catalog-cards">Tarjetas de métricas y jornadas</h2>
+
+      <div class="o-grid">
+        <article class="metric-card metric-card--primary o-stack">
+          <h3 class="metric-card__label">Colchón de pérdida total</h3>
+          <p class="metric-card__value">7,3 %</p>
+          <p class="metric-card__meta">Consumido 2,7 % sobre el 10 % máximo permitido</p>
+        </article>
+
+        <article class="metric-card o-stack">
+          <h3 class="metric-card__label">Límite de pérdida diaria</h3>
+          <p class="metric-card__value">500 €</p>
+          <p class="metric-card__meta">Tope diario operativo respetado hoy</p>
+        </article>
+
+        <article class="metric-card metric-card--success o-stack">
+          <h3 class="metric-card__label">Disciplina operativa</h3>
+          <p class="metric-card__value">Estable</p>
+          <p class="metric-card__meta">8 de 10 jornadas dentro del plan (80 %)</p>
+        </article>
+
+        <article class="metric-card metric-card--error o-stack">
+          <h3 class="metric-card__label">Disciplina operativa</h3>
+          <p class="metric-card__value">Revisar plan</p>
+          <p class="metric-card__meta">Menos del 70 % de jornadas dentro del plan</p>
+        </article>
+      </div>
+
+      <div class="o-grid">
+        <article class="session-card u-scheme-light">
+          <header class="session-card__header">
+            <h3 class="session-card__date">12 de octubre de 2026</h3>
+            <span class="status-tag status-tag--success">Plan cumplido</span>
+          </header>
+          <div class="session-card__metric">
+            <strong class="session-card__result session-card__result--positive">+2,2 R</strong>
+          </div>
+          <p class="session-card__note">Jornada limpia tras apertura americana respetando el límite diario sin sobreoperar.</p>
+          <footer class="session-card__footer">
+            <p class="session-card__account">Cuenta Principal</p>
+            <button class="button button--ghost session-card__action" type="button">Ver ficha del día</button>
+          </footer>
+        </article>
+
+        <article class="session-card u-scheme-dark">
+          <header class="session-card__header">
+            <h3 class="session-card__date">21 de octubre de 2026</h3>
+            <span class="status-tag status-tag--error">Infracción</span>
+          </header>
+          <div class="session-card__metric">
+            <strong class="session-card__result session-card__result--negative">-1,0 R</strong>
+          </div>
+          <p class="session-card__note">Entrada impulsiva tras noticia macroeconómica fuera del plan establecido.</p>
+          <footer class="session-card__footer">
+            <p class="session-card__account">Cuenta Prácticas</p>
+            <button class="button button--ghost session-card__action" type="button">Ver ficha del día</button>
+          </footer>
+        </article>
+      </div>
+
+      <div class="o-grid">
+        <article class="card o-stack u-scheme-light" aria-labelledby="title-infraction-light">
+          <h3 class="card__title" id="title-infraction-light">Alerta fuera de plan · claro</h3>
+          <ul class="o-stack">
+            <li class="infraction-item">
+              <div class="infraction-item__header">
+                <ul class="infraction-item__reasons" aria-label="Motivos del desvío">
+                  <li>Sobreoperativa</li>
+                  <li>Entrada anticipada</li>
+                </ul>
+                <span class="infraction-item__count">2 infracciones</span>
+              </div>
+              <p class="infraction-item__note">Aumenté el tamaño tras la primera pérdida y entré antes de confirmar el retesteo.</p>
+              <footer class="infraction-item__footer">
+                <div class="infraction-item__meta">
+                  <time datetime="2026-10-21">21 oct 2026</time>
+                  <span>Cuenta Prácticas</span>
+                  <strong class="infraction-item__result">-1,0 R</strong>
+                </div>
+                <button class="button button--ghost infraction-item__action" type="button">Ver ficha</button>
+              </footer>
+            </li>
+          </ul>
+        </article>
+
+        <article class="card o-stack u-scheme-dark" aria-labelledby="title-infraction-dark">
+          <h3 class="card__title" id="title-infraction-dark">Alerta fuera de plan · oscuro</h3>
+          <ul class="o-stack">
+            <li class="infraction-item">
+              <div class="infraction-item__header">
+                <ul class="infraction-item__reasons" aria-label="Motivos del desvío">
+                  <li>Sobreoperativa</li>
+                  <li>Entrada anticipada</li>
+                </ul>
+                <span class="infraction-item__count">2 infracciones</span>
+              </div>
+              <p class="infraction-item__note">Aumenté el tamaño tras la primera pérdida y entré antes de confirmar el retesteo.</p>
+              <footer class="infraction-item__footer">
+                <div class="infraction-item__meta">
+                  <time datetime="2026-10-21">21 oct 2026</time>
+                  <span>Cuenta Prácticas</span>
+                  <strong class="infraction-item__result">-1,0 R</strong>
+                </div>
+                <button class="button button--ghost infraction-item__action" type="button">Ver ficha</button>
+              </footer>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Calendar cells -->
+    <section class="o-stack" aria-labelledby="title-catalog-calendar">
+      <h2 id="title-catalog-calendar">Celdas de calendario</h2>
+
+      <div class="o-grid">
+        <article class="card o-stack u-scheme-light">
+          <h3 class="card__title">Esquema claro</h3>
+          <header class="card__header calendar__header">
+            <div class="calendar__month-row" role="group" aria-label="Navegar por meses">
+              <button class="button button--ghost button--icon" id="catalog-previous-month-button" type="button" aria-label="Mes anterior">
+                <span class="icon icon--arrow-left" aria-hidden="true"></span>
+              </button>
+              <h4 class="card__title" id="catalog-calendar-month-title" aria-live="polite" aria-atomic="true">Octubre de 2026</h4>
+              <button class="button button--ghost button--icon" id="catalog-next-month-button" type="button" aria-label="Mes siguiente">
+                <span class="icon icon--arrow-right" aria-hidden="true"></span>
+              </button>
+            </div>
+          </header>
+          <ol class="calendar-weekdays" aria-hidden="true">
+            <li>L</li><li>M</li><li>X</li><li>J</li><li>V</li><li>S</li><li>D</li>
+          </ol>
+          <div class="calendar-grid">
+            <span class="day-cell day-cell--outside">28</span>
+            <span class="day-cell day-cell--outside">29</span>
+            <span class="day-cell day-cell--outside">30</span>
+            <button class="day-cell day-cell--has-trade day-cell--success" type="button">
+              <span class="day-cell__number">1</span>
+              <span class="day-cell__result">+1,5 R</span>
+            </button>
+            <button class="day-cell day-cell--has-trade day-cell--violation" type="button">
+              <span class="day-cell__number">2</span>
+              <span class="day-cell__result">-1,0 R</span>
+            </button>
+            <button class="day-cell day-cell--empty" type="button">
+              <span class="day-cell__number">3</span>
+            </button>
+            <button class="day-cell day-cell--has-trade day-cell--selected" type="button">
+              <span class="day-cell__number">4</span>
+              <span class="day-cell__result">+2,2 R</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="card o-stack u-scheme-dark">
+          <h3 class="card__title">Esquema oscuro</h3>
+          <ol class="calendar-weekdays" aria-hidden="true">
+            <li>L</li><li>M</li><li>X</li><li>J</li><li>V</li><li>S</li><li>D</li>
+          </ol>
+          <div class="calendar-grid">
+            <span class="day-cell day-cell--outside">28</span>
+            <span class="day-cell day-cell--outside">29</span>
+            <span class="day-cell day-cell--outside">30</span>
+            <button class="day-cell day-cell--has-trade day-cell--success" type="button">
+              <span class="day-cell__number">1</span>
+              <span class="day-cell__result">+1,5 R</span>
+            </button>
+            <button class="day-cell day-cell--has-trade day-cell--violation" type="button">
+              <span class="day-cell__number">2</span>
+              <span class="day-cell__result">-1,0 R</span>
+            </button>
+            <button class="day-cell day-cell--empty" type="button">
+              <span class="day-cell__number">3</span>
+            </button>
+            <button class="day-cell day-cell--has-trade day-cell--selected" type="button">
+              <span class="day-cell__number">4</span>
+              <span class="day-cell__result">+2,2 R</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. Discipline selector, insights, and chat -->
+    <section class="o-stack" aria-labelledby="title-catalog-discipline">
+      <h2 id="title-catalog-discipline">Selector de disciplina, revisión y copiloto</h2>
+
+      <div class="o-grid">
+        <article class="card o-stack u-scheme-light">
+          <h3 class="card__title">Selector binario (claro)</h3>
+          <fieldset class="segmented-control" aria-label="Cumplimiento del plan en claro">
+            <legend class="u-visually-hidden">Cumplimiento del plan en claro</legend>
+            <label class="segmented-control__option segmented-control__option--success">
+              <input class="u-visually-hidden" type="radio" name="catalog-plan-light" value="optimo" checked>
+              <span>Sí (Plan cumplido)</span>
+            </label>
+            <label class="segmented-control__option segmented-control__option--error">
+              <input class="u-visually-hidden" type="radio" name="catalog-plan-light" value="infraccion">
+              <span>No (Infracción)</span>
+            </label>
+          </fieldset>
+          <div class="o-stack">
+            <p class="chat-bubble chat-bubble--user">¿Cómo protejo el margen diario hoy?</p>
+            <p class="chat-bubble chat-bubble--assistant">Fija una pausa de 20 minutos si alcanzas el 50 % del límite diario.</p>
+          </div>
+        </article>
+
+        <article class="card o-stack u-scheme-dark">
+          <h3 class="card__title">Selector binario (oscuro)</h3>
+          <fieldset class="segmented-control" aria-label="Cumplimiento del plan en oscuro">
+            <legend class="u-visually-hidden">Cumplimiento del plan en oscuro</legend>
+            <label class="segmented-control__option segmented-control__option--success">
+              <input class="u-visually-hidden" type="radio" name="catalog-plan-dark" value="optimo">
+              <span>Sí (Plan cumplido)</span>
+            </label>
+            <label class="segmented-control__option segmented-control__option--error">
+              <input class="u-visually-hidden" type="radio" name="catalog-plan-dark" value="infraccion" checked>
+              <span>No (Infracción)</span>
+            </label>
+          </fieldset>
+          <div class="o-stack">
+            <p class="chat-bubble chat-bubble--user">¿Cómo protejo el margen diario hoy?</p>
+            <p class="chat-bubble chat-bubble--assistant">Fija una pausa de 20 minutos si alcanzas el 50 % del límite diario.</p>
+          </div>
+        </article>
+      </div>
+
+      <article class="insights">
+        <div class="o-stack">
+          <header class="insights__header">
+            <h3 class="insights__badge">Revisión de disciplina</h3>
+            <span class="insights__period">Resumen del periodo activo</span>
+          </header>
+          <p class="insights__text">Has respetado el límite de pérdida diaria en todas las jornadas y mantienes tu colchón bajo control sin señales de sobreoperativa.</p>
+          <ul class="insights__pills">
+            <li class="insights__pill">Esperar 15 min tras noticias</li>
+            <li class="insights__pill">Corte al 50 % del límite diario</li>
+            <li class="insights__pill">Tasa de acierto: 70 %</li>
+          </ul>
+        </div>
+        <footer class="insights__cta">
+          <button class="button button--tonal" type="button">Profundizar con el copiloto</button>
+          <span class="card__meta">Chat contextual conectado a tu diario</span>
+        </footer>
+      </article>
+    </section>
+
+    <!-- 6. Forms and validation -->
+    <section class="o-stack" aria-labelledby="title-catalog-forms">
+      <h2 id="title-catalog-forms">Formularios y estados de validación</h2>
+
+      <article class="card o-stack">
+        <h3 class="card__title">Ejemplo de formulario</h3>
+        <div class="o-grid">
+          <div class="form-field">
+            <label class="form-field__label" for="catalog-input-valid">Campo en reposo</label>
+            <input class="form-field__input" id="catalog-input-valid" type="text" value="Marc_Valdes">
+            <p class="form-field__error"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="catalog-input-invalid">Campo con error</label>
+            <input class="form-field__input" id="catalog-input-invalid" type="email" value="correo-invalido" aria-invalid="true" aria-describedby="catalog-input-error">
+            <p class="form-field__error" id="catalog-input-error">Introduce un correo electrónico válido.</p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="catalog-input-disabled">Campo desactivado</label>
+            <input class="form-field__input" id="catalog-input-disabled" type="number" value="0" disabled>
+            <p class="form-field__error"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="catalog-select">Selector desplegable</label>
+            <select class="form-field__input" id="catalog-select">
+              <option>Cuenta Principal</option>
+              <option>Cuenta Prácticas</option>
+            </select>
+            <p class="form-field__error"></p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 7. Summary and confirmation dialogs -->
+    <section class="o-stack" aria-labelledby="title-catalog-dialogs">
+      <h2 id="title-catalog-dialogs">Diálogos de resumen y confirmación</h2>
+
+      <div class="o-grid">
+        <article class="dialog u-scheme-light">
+          <header class="dialog__header">
+            <h3 class="dialog__title">12 de octubre de 2026</h3>
+            <button class="button button--secondary" type="button">Cerrar</button>
+          </header>
+          <div class="dialog__body o-stack">
+            <div class="dialog__summary">
+              <div class="dialog__metric">
+                <span class="dialog__metric-label">Resultado neto</span>
+                <strong class="dialog__result">+2,2 R</strong>
+              </div>
+              <div class="dialog__metric">
+                <span class="dialog__metric-label">Disciplina</span>
+                <span class="status-tag status-tag--success">Plan cumplido</span>
+              </div>
+            </div>
+            <dl class="detail-grid">
+              <div class="detail-grid__item">
+                <dt>Cuenta operada</dt>
+                <dd>Cuenta Principal</dd>
+              </div>
+              <div class="detail-grid__item">
+                <dt>Reglas de cuenta</dt>
+                <dd>500 € / día · 10 % máx.</dd>
+              </div>
+            </dl>
+            <figure class="detail-notes">
+              <figcaption class="detail-notes__label">Notas de la jornada</figcaption>
+              <blockquote class="dialog__quote dialog__quote--success">Jornada excelente dentro del plan.</blockquote>
+            </figure>
+            <footer class="dialog__actions">
+              <button class="button" type="button">
+                <span class="icon icon--pencil icon--sm" aria-hidden="true"></span>
+                <span>Editar jornada</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article class="dialog dialog--confirm u-scheme-dark">
+          <header class="dialog__header">
+            <div class="o-stack">
+              <h3 class="dialog__title">¿Eliminar cuenta?</h3>
+            </div>
+          </header>
+          <div class="dialog__body o-stack">
+            <p class="dialog__message">Vas a eliminar la cuenta seleccionada. Esta acción es permanente y no se puede deshacer.</p>
+            <footer class="dialog__actions">
+              <button class="button button--secondary" type="button">Cancelar</button>
+              <button class="button button--danger" type="button">Eliminar cuenta</button>
+            </footer>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="o-container footer__inner">
+      <p class="footer__copy">Diario de Trading · Sistema de Diseño</p>
+      <nav aria-label="Enlaces secundarios">
+        <ul class="footer__list">
+          <li><a class="footer__link" href="index.html">Aplicación principal</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    const btnTema = document.getElementById('theme-toggle');
+    const raiz = document.documentElement;
+    const mediaOscuro = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function aplicarTema(tema) {
+      raiz.dataset.theme = tema;
+      const esOscuro = tema === 'dark';
+      btnTema.setAttribute('aria-pressed', String(esOscuro));
+      const textoTema = document.getElementById('theme-toggle-label');
+      const iconoTema = btnTema.querySelector('.icon');
+      if (textoTema) {
+        textoTema.textContent = esOscuro ? 'Modo claro' : 'Modo oscuro';
+      }
+      if (iconoTema) {
+        iconoTema.classList.toggle('icon--sun', esOscuro);
+        iconoTema.classList.toggle('icon--moon', !esOscuro);
+      }
+    }
+
+    aplicarTema(localStorage.getItem('tj_tema') || (mediaOscuro.matches ? 'dark' : 'light'));
+    btnTema.addEventListener('click', () => {
+      const siguiente = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('tj_tema', siguiente);
+      aplicarTema(siguiente);
+    });
+  </script>
+</body>
+</html>
