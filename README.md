@@ -1,6 +1,6 @@
 # Trading Journal MVP — Diseñar para que funcione
 
-> **Publicación en GitHub Pages:** [https://mamarod428.github.io/trading-journal-mvp-orbita1/](https://mamarod428.github.io/trading-journal-mvp-orbita1/) *(pendiente de `git push` para reflejar los últimos cambios locales de Órbita 3)*
+> **Publicación en GitHub Pages:** [https://mamarod428.github.io/trading-journal-mvp-orbita1/](https://mamarod428.github.io/trading-journal-mvp-orbita1/) · [Catálogo de componentes](https://mamarod428.github.io/trading-journal-mvp-orbita1/componentes.html)
 
 Proyecto de Diseño de Interfaces Web centrado en la investigación UX, conceptualización y desarrollo de un **Sistema de Diseño en Alta Fidelidad** (Desktop 1440px y Mobile 390px) para un diario de trading interactivo con contención emocional y telemetría de riesgo cuantitativo.
 
@@ -39,6 +39,6 @@ Proyecto de Diseño de Interfaces Web centrado en la investigación UX, conceptu
 - **Paridad y Ergonomía Responsive:** Adaptación completa del *Happy Path* desde Desktop (`1440 px`) hasta Mobile (`390 px`) mediante Bottom Sheets anclados abajo, barra fija inferior (FAB) y dianas táctiles mínimas de 48 px.
 - **Accesibilidad:** La especificación de Órbita 2 plantea WCAG 2.1 / 2.2 AA, contraste superior a 4.5:1 en texto y doble codificación semántica. En Órbita 3 se han comprobado combinaciones principales de contraste y tamaños táctiles; no se afirma una auditoría WCAG completa. Véase [ORBITA3.md](./ORBITA3.md).
 
-### Órbita 3: Maquetación del Sistema de Diseño (preparación local)
+### Órbita 3: Maquetación del Sistema de Diseño (Completada)
 - La documentación de decisiones, diferencias respecto a Órbita 2 y trazabilidad de investigación está en [ORBITA3.md](./ORBITA3.md).
-- Los cambios aún no se han publicado porque no se ha hecho push. GitHub Pages muestra la versión anterior y no contiene `componentes.html`.
+- Publicada en GitHub Pages (`gh-pages`, generada desde `Proy_TradingJournal/`), incluyendo `index.html` y `componentes.html`.

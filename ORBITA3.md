@@ -1,13 +1,13 @@
 # Órbita 3: maquetación del sistema de Trading Journal
 
-> Estado: memoria de decisiones y diferencias para la entrega de Órbita 3. No afirma paridad total con los mockups de Órbita 2: las divergencias se describen y justifican aquí. Los cambios de esta preparación siguen en local porque no se ha hecho push; por tanto, GitHub Pages muestra una versión anterior.
+> Estado: memoria de decisiones y diferencias para la entrega de Órbita 3. No afirma paridad total con los mockups de Órbita 2: las divergencias se describen y justifican aquí. La aplicación está publicada en `gh-pages` a partir de la carpeta `Proy_TradingJournal/`.
 
 ## Enlaces
 
 | Qué | Enlace |
 |---|---|
-| Aplicación publicada | [GitHub Pages](https://mamarod428.github.io/trading-journal-mvp-orbita1/) — versión anterior; se actualizará al publicar los cambios |
-| Página de componentes | [componentes.html](https://mamarod428.github.io/trading-journal-mvp-orbita1/Proy_TradingJournal/componentes.html) — aún no publicada; la ruta responde 404 hasta publicar |
+| Aplicación publicada | [GitHub Pages](https://mamarod428.github.io/trading-journal-mvp-orbita1/) |
+| Página de componentes | [componentes.html](https://mamarod428.github.io/trading-journal-mvp-orbita1/componentes.html) |
 | Referencia de diseño de Órbita 2 (no representa el código actual) | [Interfaz Web del proyecto](https://www.figma.com/design/InkqDFHy6hAA3bG8WeDyQc/Interfaz-Web-del-proyecto?node-id=0-1) |
 | Prototipo de Órbita 2 | [Prototipo interactivo](https://www.figma.com/proto/InkqDFHy6hAA3bG8WeDyQc/Interfaz-Web-del-proyecto?node-id=141-43) |
 | Investigación UX en FigJam | [IDEAS-PROYECTO](https://www.figma.com/board/dWNYzkbP6n2Ewx8gasyJRN/IDEAS-PROYECTO?node-id=0-1) |
@@ -105,7 +105,7 @@ Los ficheros originales de entrevista y encuesta no están publicados con esta m
 
 El modo de demostración utiliza datos de ejemplo incluidos en JavaScript; las jornadas de ejemplo no constituyen una base persistente. El plan de estrategia y el tema se guardan en el navegador; la sesión de demostración usa `sessionStorage`. La persistencia efectiva de jornadas queda fuera de esta preparación de DIW y se resolverá en DWEC; esta memoria no afirma que el guardado de jornadas esté implementado. Cuentas y mensajes usan un cliente REST con base `http://localhost:3000`. Por ello, en GitHub Pages puede mostrarse el recorrido de demostración, pero la API local no es accesible para visitantes y no debe presentarse como persistencia remota funcional.
 
-La aplicación está dentro de `Proy_TradingJournal/`. La URL consultada sirve la versión que ya estaba publicada y las rutas nuevas de la aplicación aún no están disponibles; esto se debe a que no se ha hecho push, no a una comprobación de la versión local. Cuando se publique, habrá que comprobar `index.html`, `componentes.html`, imágenes y CSS, errores de consola y el modo demo. No se ha hecho commit ni push en esta preparación.
+La aplicación vive en `Proy_TradingJournal/` y se despliega en la raíz de la rama `gh-pages` mediante `git subtree`. Tras publicar, conviene comprobar en una ventana privada `index.html`, `componentes.html`, imágenes, CSS, consola del navegador y el recorrido en modo demostración.
 
 ## Cierre de entrega: checklist verificable
 
@@ -124,7 +124,7 @@ La aplicación está dentro de `Proy_TradingJournal/`. La URL consultada sirve l
 3. **Contraste:** se midieron combinaciones principales de texto/superficie y contornos/controles en ambos temas (mínimos observados de 4.57:1 y 3.02:1, respectivamente). Falta una auditoría exhaustiva de todos los estados y elementos gráficos; no declarar certificación WCAG AA.
 4. **Rendimiento móvil:** el inventario local de HTML, CSS, JS e imágenes suma 191,055 bytes (≈191 KB) sin compresión. No incluye las fuentes remotas de Google Fonts ni representa bytes transferidos; queda pendiente medir la carga real en red y contrastarla con el presupuesto.
 5. **API y demo:** la API REST requiere `npm run api` en local y no es accesible desde Pages mientras use `localhost`. La persistencia de jornadas está reservada a DWEC y no se presenta como implementada en esta entrega.
-6. **Publicación:** pendiente por decisión del usuario de no hacer push todavía. Tras publicar, revisar en una ventana privada recursos, consola, modo demo y la ruta real de `componentes.html`.
+6. **Publicación:** desplegada en `gh-pages` desde `Proy_TradingJournal/`. Comprobar en ventana privada recursos, consola, modo demo y `componentes.html`.
 7. **Evidencia de investigación:** conservar los enlaces, añadir solo material anonimizado si se pide evidencia adjunta y no contar entrevista y encuesta como participantes distintos. No atribuir validación a Lyssna sin respuestas/resultados completos.
 8. **Figma:** el archivo enlazado corresponde a Órbita 2 y no se ha actualizado. No es necesario forzar la paridad visual para justificar las decisiones de implementación; si la rúbrica exige un artefacto Figma de Órbita 3, crear una copia o página nueva con estas diferencias anotadas y preservar intacto el original.
 9. **Nomenclatura:** los modificadores de los puntos de la gráfica están en inglés (`success`/`violation`); las etiquetas de pantalla siguen en español.
