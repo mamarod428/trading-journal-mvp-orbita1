@@ -1,0 +1,9 @@
+﻿.o-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min)), 1fr));
+  gap: var(--space-4);
+
+  > * {
+    container-type: inline-size;
+  }
+}

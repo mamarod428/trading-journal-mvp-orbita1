@@ -67,8 +67,8 @@ function configurarCalendario() {
     return;
   }
 
-  const btnAnterior = document.querySelector('#btn-mes-anterior');
-  const btnSiguiente = document.querySelector('#btn-mes-siguiente');
+  const btnAnterior = document.querySelector('#previous-month-button');
+  const btnSiguiente = document.querySelector('#next-month-button');
   if (!btnAnterior || !btnSiguiente) {
     return;
   }
@@ -99,9 +99,9 @@ async function filtrarYOrdenarSesiones() {
     return;
   }
 
-  const texto = document.querySelector('#busqueda-sesiones').value.trim();
-  const plan = document.querySelector('#filtro-plan').value;
-  const orden = document.querySelector('#orden-sesiones').value;
+  const texto = document.querySelector('#session-search').value.trim();
+  const plan = document.querySelector('#plan-filter').value;
+  const orden = document.querySelector('#session-sort').value;
 
   const parametros = new URLSearchParams();
 
@@ -116,7 +116,7 @@ async function filtrarYOrdenarSesiones() {
   parametros.set('_sort', partesOrden[0]);
   parametros.set('_order', partesOrden[1]);
 
-  mostrarEstadoContenedor('#listado-sesiones', 'Buscando jornadas...');
+  mostrarEstadoContenedor('#session-list', 'Buscando jornadas...');
 
   try {
     const sesionesFiltradas = await obtenerDatos('sesiones', parametros);
@@ -126,7 +126,7 @@ async function filtrarYOrdenarSesiones() {
     pintarListadoSesiones(sesionesFiltradas, cuentasCargadas);
   } catch (error) {
     mostrarEstadoContenedor(
-      '#listado-sesiones',
+      '#session-list',
       'Error al filtrar jornadas: ' + error.message,
       true
     );
@@ -134,9 +134,9 @@ async function filtrarYOrdenarSesiones() {
 }
 
 function configurarFiltrosHistorico() {
-  const inputBusqueda = document.querySelector('#busqueda-sesiones');
-  const selectPlan = document.querySelector('#filtro-plan');
-  const selectOrden = document.querySelector('#orden-sesiones');
+  const inputBusqueda = document.querySelector('#session-search');
+  const selectPlan = document.querySelector('#plan-filter');
+  const selectOrden = document.querySelector('#session-sort');
 
   inputBusqueda.addEventListener('input', function () {
     clearTimeout(temporizadorBusqueda);
@@ -148,7 +148,7 @@ function configurarFiltrosHistorico() {
 }
 
 async function cargarAyuda() {
-  const contenedorAyuda = document.querySelector('#texto-ayuda');
+  const contenedorAyuda = document.querySelector('#help-text');
   if (!contenedorAyuda) {
     return;
   }
@@ -175,18 +175,18 @@ function limpiarDatosPrivados() {
   calendarioMes = null;
 
   [
-    '#resumen-metricas',
-    '#calendario-dias',
-    '#resumen-rendimiento',
-    '#listado-sesiones',
-    '#listado-fuera-plan',
-    '#contador-fuera-plan',
-    '#listado-usuarios',
-    '#listado-mensajes',
-    '#drawer-ia-contexto',
-    '#texto-ayuda',
-    '#dashboard-subtitulo',
-    '#texto-sesion-activa'
+    '#metrics-summary',
+    '#calendar-days-grid',
+    '#performance-summary',
+    '#session-list',
+    '#out-of-plan-list',
+    '#out-of-plan-count',
+    '#accounts-list',
+    '#sent-messages-list',
+    '#assistant-drawer-context',
+    '#help-text',
+    '#dashboard-subtitle',
+    '#active-session-description'
   ].forEach(function (selector) {
     const contenedor = document.querySelector(selector);
     if (contenedor) {
@@ -200,9 +200,9 @@ async function cargarDatosPrivados(claveSesion) {
     return;
   }
 
-  mostrarEstadoContenedor('#resumen-metricas', 'Cargando métricas...');
-  mostrarEstadoContenedor('#listado-sesiones', 'Cargando jornadas...');
-  mostrarEstadoContenedor('#listado-fuera-plan', 'Cargando jornadas...');
+  mostrarEstadoContenedor('#metrics-summary', 'Cargando métricas...');
+  mostrarEstadoContenedor('#session-list', 'Cargando jornadas...');
+  mostrarEstadoContenedor('#out-of-plan-list', 'Cargando jornadas...');
 
   try {
     const cuentas = await obtenerDatos('cuentas');
@@ -232,9 +232,9 @@ async function cargarDatosPrivados(claveSesion) {
     claveSesionCargada = claveSesion;
   } catch (error) {
     const msgError = 'No se pudo conectar con el servidor (' + error.message + ').';
-    mostrarEstadoContenedor('#resumen-metricas', msgError, true);
-    mostrarEstadoContenedor('#listado-sesiones', msgError, true);
-    mostrarEstadoContenedor('#listado-fuera-plan', msgError, true);
+    mostrarEstadoContenedor('#metrics-summary', msgError, true);
+    mostrarEstadoContenedor('#session-list', msgError, true);
+    mostrarEstadoContenedor('#out-of-plan-list', msgError, true);
     datosPrivadosCargados = false;
     claveSesionCargada = null;
   }
@@ -247,7 +247,7 @@ async function sincronizarAcceso() {
 
   cargarPlanEstrategia();
 
-  document.querySelectorAll('[data-requiere-sesion]').forEach(function (elemento) {
+  document.querySelectorAll('[data-requires-session]').forEach(function (elemento) {
     elemento.hidden = !autenticado;
   });
 
@@ -255,7 +255,7 @@ async function sincronizarAcceso() {
     document.querySelectorAll('.view').forEach(function (vista) {
       vista.hidden = true;
     });
-    const vistaAcceso = document.querySelector('#sec-usuarios');
+    const vistaAcceso = document.querySelector('#view-account');
     if (vistaAcceso) {
       vistaAcceso.hidden = false;
     }
@@ -270,8 +270,8 @@ async function sincronizarAcceso() {
     return !vista.hidden;
   });
 
-  if (!vistaActual || vistaActual.id === 'sec-usuarios') {
-    mostrarVista('sec-dashboard');
+  if (!vistaActual || vistaActual.id === 'view-account') {
+    mostrarVista('view-dashboard');
   }
 
   const claveSesion = String(sesion.id) + (sesion.demo ? ':demo' : '');
@@ -282,10 +282,38 @@ async function sincronizarAcceso() {
   await cargarDatosPrivados(claveSesion);
 }
 
+function configurarNavegacionMetricas() {
+  const contenedor = document.querySelector('#metrics-summary');
+  if (!contenedor) {
+    return;
+  }
+
+  contenedor.addEventListener('keydown', function (evento) {
+    if (
+      evento.target !== contenedor ||
+      (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') ||
+      contenedor.scrollWidth <= contenedor.clientWidth
+    ) {
+      return;
+    }
+
+    const primeraTarjeta = contenedor.firstElementChild;
+    const anchoTarjeta = primeraTarjeta ? primeraTarjeta.getBoundingClientRect().width : contenedor.clientWidth;
+    const espacio = Number.parseFloat(window.getComputedStyle(contenedor).columnGap) || 0;
+    const direccion = evento.key === 'ArrowRight' ? 1 : -1;
+    const limite = contenedor.scrollWidth - contenedor.clientWidth;
+    const destino = Math.max(0, Math.min(limite, contenedor.scrollLeft + direccion * (anchoTarjeta + espacio)));
+    evento.preventDefault();
+
+    contenedor.scrollLeft = destino;
+  });
+}
+
 async function iniciarAplicacion() {
   configurarMenu();
   configurarDialogo();
   configurarCalendario();
+  configurarNavegacionMetricas();
   configurarSesionUsuario();
   configurarPlanEstrategia();
   configurarFormularioRegistro();
@@ -300,9 +328,9 @@ async function iniciarAplicacion() {
 document.addEventListener('DOMContentLoaded', iniciarAplicacion);
 
 function iniciarSelectorTema() {
-  const btnTema = document.getElementById('btn-tema');
+  const btnTema = document.getElementById('theme-toggle');
   if (!btnTema) return;
-  const textoTema = document.getElementById('btn-tema-texto');
+  const textoTema = document.getElementById('theme-toggle-label');
   const iconoTema = btnTema.querySelector('.icon');
 
   const CLAVE_TEMA = 'tj_tema';

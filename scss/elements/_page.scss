@@ -1,0 +1,27 @@
+﻿@use "../tools" as *;
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font: var(--font-body);
+  padding-block-end: var(--space-8);
+}
+
+p,
+dl {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.link {
+  color: var(--color-primary-text);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

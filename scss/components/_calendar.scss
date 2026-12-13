@@ -1,0 +1,130 @@
+﻿@use "../tools" as *;
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-inline: calc(-1 * var(--space-1));
+  gap: var(--space-05);
+
+  @include from("md") {
+    margin-inline: 0;
+    gap: var(--space-2);
+  }
+}
+
+.calendar__header {
+  align-items: center;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+  margin-block-end: var(--space-1);
+  border-block-end: 1px solid var(--color-outline);
+
+  > .o-stack {
+    min-inline-size: 0;
+  }
+
+  .button {
+    flex-shrink: 0;
+  }
+}
+
+.calendar__month-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.calendar__month-row .card__title {
+  min-inline-size: 0;
+}
+
+.calendar-weekdays {
+  text-align: center;
+  font: var(--font-caption-mono);
+  color: var(--color-on-surface-variant);
+}
+
+.day-cell {
+  --cell-bg: var(--color-surface-raised);
+  --cell-border: var(--color-outline-strong);
+  --cell-color: var(--color-on-surface);
+  --cell-accent: var(--color-on-surface-variant);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: 3.75rem;
+  padding: var(--space-1) var(--space-05);
+  border: 1px solid var(--cell-border);
+  border-radius: var(--radius-md);
+  background-color: var(--cell-bg);
+  color: var(--cell-color);
+  font: var(--font-label);
+  cursor: pointer;
+
+  @include from("md") {
+    padding: var(--space-1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+  }
+
+  &:hover:not(.day-cell--outside) {
+    --cell-border: var(--color-primary-text);
+    border-style: dashed;
+  }
+
+  &:focus-visible {
+    @include focus-ring();
+  }
+}
+
+.day-cell__number {
+  font: var(--font-label);
+  line-height: 1;
+}
+
+.day-cell__result {
+  font: var(--font-caption-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--cell-accent);
+}
+
+.day-cell--empty {
+  --cell-bg: var(--color-surface-raised);
+  --cell-color: var(--color-on-surface-variant);
+}
+
+.day-cell--success {
+  --cell-bg: var(--color-success-soft);
+  --cell-border: var(--color-outline-strong);
+  --cell-accent: var(--color-success);
+}
+
+.day-cell--violation {
+  --cell-bg: var(--color-error-soft);
+  --cell-border: var(--color-outline-strong);
+  --cell-accent: var(--color-error);
+}
+
+.day-cell--outside {
+  --cell-bg: transparent;
+  --cell-border: transparent;
+  --cell-color: var(--color-on-surface-variant);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.day-cell--selected {
+  --cell-bg: var(--color-primary);
+  --cell-border: var(--color-primary);
+  --cell-color: var(--color-on-primary);
+  --cell-accent: var(--color-on-primary);
+}

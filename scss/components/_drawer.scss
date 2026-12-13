@@ -1,0 +1,113 @@
+@use "../tools" as *;
+
+.drawer {
+  inset-block: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  inline-size: min(26rem, 100vw);
+  block-size: 100dvb;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--color-surface-raised);
+  color: var(--color-on-surface);
+  box-shadow: var(--elevation-3);
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background-color: var(--color-backdrop-soft);
+    backdrop-filter: blur(var(--backdrop-blur-soft));
+  }
+}
+
+.drawer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.drawer__title {
+  font: var(--font-heading-2);
+}
+
+.drawer__status {
+  margin: 0;
+  font: var(--font-caption);
+  color: var(--color-success);
+}
+
+.drawer__context {
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  background-color: var(--color-surface-subtle);
+  font: var(--font-caption-mono);
+  color: var(--color-on-surface-variant);
+}
+
+.chat-thread {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.chat-bubble {
+  max-inline-size: 86%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font: var(--font-body);
+}
+
+.chat-bubble--user {
+  align-self: flex-end;
+  border-end-end-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.chat-bubble--assistant {
+  align-self: flex-start;
+  border-end-start-radius: var(--radius-sm);
+  border: 1px solid var(--color-outline);
+  background-color: var(--color-surface-subtle);
+  color: var(--color-on-surface);
+}
+
+.drawer__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-block-start: 1px solid var(--color-outline);
+  background-color: var(--color-surface-raised);
+}
+
+.chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chat-composer {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.chat-composer__input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.chat-composer__send {
+  flex-shrink: 0;
+}

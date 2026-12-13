@@ -1,0 +1,101 @@
+﻿@use "../tools" as *;
+
+.metric-card {
+  --metric-accent: var(--color-primary);
+  --metric-bg: var(--color-surface-raised);
+  --metric-border: var(--color-outline);
+  --stack-gap: var(--space-2);
+
+  block-size: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--metric-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--metric-bg);
+  box-shadow: var(--elevation-1);
+
+  &::before {
+    content: "";
+    display: block;
+    block-size: 0.375rem;
+    margin-block-end: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(
+      to right,
+      var(--metric-accent) var(--progress, 65%),
+      var(--color-outline) var(--progress, 65%)
+    );
+  }
+}
+
+.metric-card--primary,
+.metric-card--warning {
+  --metric-accent: var(--color-primary);
+  --metric-bg: var(--color-surface-raised);
+  --metric-border: var(--color-outline);
+}
+
+.metric-card--success {
+  --metric-accent: var(--color-success);
+  --metric-bg: var(--color-surface-raised);
+  --metric-border: var(--color-success-border);
+}
+
+.metric-card--error {
+  --metric-accent: var(--color-error);
+  --metric-bg: var(--color-surface-raised);
+  --metric-border: var(--color-error-border);
+}
+
+.metric-card__label {
+  color: var(--color-on-surface-variant);
+  font: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.metric-card__value {
+  font: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metric-card__meta {
+  margin-block-start: auto;
+  color: var(--color-on-surface-variant);
+  font: var(--font-caption);
+}
+
+.metric-strip__hint {
+  display: none;
+}
+
+@media (width < 48rem) {
+  .metric-strip__hint {
+    display: block;
+    margin: 0 0 var(--space-2);
+    color: var(--color-on-surface-variant);
+    font: var(--font-caption);
+  }
+
+  .metric-strip__list {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(86%, 22rem);
+    gap: var(--space-3);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline mandatory;
+    scroll-padding-inline: var(--space-3);
+    padding-block: var(--space-1) var(--space-3);
+    scrollbar-color: var(--color-outline-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .metric-strip__list > li {
+    scroll-snap-align: start;
+  }
+
+  .metric-strip__list:focus-visible {
+    @include focus-ring;
+  }
+}

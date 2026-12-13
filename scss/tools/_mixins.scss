@@ -1,0 +1,17 @@
+﻿@use "sass:map";
+@use "../settings/breakpoints" as bp;
+
+@mixin focus-ring($color: var(--color-primary-text)) {
+  outline: 3px solid $color;
+  outline-offset: 2px;
+}
+
+@mixin from($name) {
+  @if not map.has-key(bp.$breakpoints, $name) {
+    @error "Breakpoint `#{$name}` is not defined in $breakpoints.";
+  }
+
+  @media (width >= #{map.get(bp.$breakpoints, $name)}) {
+    @content;
+  }
+}

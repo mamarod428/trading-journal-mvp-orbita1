@@ -1,0 +1,54 @@
+﻿@use "../tools" as *;
+
+.u-visually-hidden {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  padding: 0;
+  margin: -0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 1000;
+  transform: translateY(calc(-100% - var(--space-4)));
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--font-label);
+  text-decoration: none;
+
+  &:focus {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform var(--duration-fast) ease;
+  }
+}
+
+[hidden] {
+  display: none;
+}
+
+.u-scheme-light {
+  color-scheme: light;
+  color: var(--color-on-surface);
+}
+
+.u-scheme-dark {
+  color-scheme: dark;
+  color: var(--color-on-surface);
+}

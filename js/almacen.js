@@ -112,7 +112,7 @@ export function iniciarSesionDemo() {
     id: 'demo',
     nombre: 'Trader Demo',
     correo: 'demo@trading.local',
-    cuentaLabel: 'Modo demostración · datos locales',
+    cuentaLabel: 'Datos de ejemplo · sin sincronización con el servidor',
     demo: true
   };
   sessionStorage.setItem(CLAVE_SESION_USUARIO, JSON.stringify(sesion));

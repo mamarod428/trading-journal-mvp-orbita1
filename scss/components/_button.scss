@@ -1,0 +1,102 @@
+﻿@use "../tools" as *;
+
+.button {
+  --button-bg: var(--color-primary);
+  --button-fg: var(--color-on-primary);
+  --button-border: transparent;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--button-bg);
+  color: var(--button-fg);
+  font: var(--font-label);
+  text-decoration: none;
+  cursor: pointer;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--duration-fast) ease, background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+  }
+
+  &:hover:not(:disabled) {
+    --button-bg: var(--color-primary-hover);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    --button-bg: var(--color-surface-subtle);
+    --button-fg: var(--color-on-surface-variant);
+    --button-border: var(--color-outline);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.button--pill {
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-sm);
+}
+
+.button--tonal {
+  --button-bg: var(--color-primary-soft);
+  --button-fg: var(--color-primary-text);
+  --button-border: var(--color-outline-strong);
+  border-radius: var(--radius-sm);
+
+  &:hover:not(:disabled) {
+    --button-bg: var(--color-surface-subtle);
+  }
+}
+
+.button--secondary {
+  --button-bg: transparent;
+  --button-fg: var(--color-on-surface);
+  --button-border: var(--color-outline-strong);
+
+  &:hover:not(:disabled) {
+    --button-bg: var(--color-surface-subtle);
+    --button-border: var(--color-outline-strong);
+    opacity: 1;
+  }
+}
+
+.button--danger {
+  --button-bg: var(--color-danger-bg);
+  --button-fg: var(--color-on-primary);
+  --button-border: var(--color-danger-bg);
+
+  &:hover:not(:disabled) {
+    --button-bg: var(--color-danger-hover);
+    --button-border: var(--color-danger-hover);
+    opacity: 1;
+  }
+}
+
+.button--ghost {
+  --button-bg: transparent;
+  --button-fg: var(--color-on-surface);
+  --button-border: transparent;
+
+  &:hover:not(:disabled) {
+    --button-bg: var(--color-surface-subtle);
+    opacity: 1;
+  }
+}
+
+.button--icon {
+  inline-size: var(--size-touch-target);
+  block-size: var(--size-touch-target);
+  min-inline-size: var(--size-touch-target);
+  min-block-size: var(--size-touch-target);
+  padding: 0;
+  border-radius: var(--radius-full);
+}
