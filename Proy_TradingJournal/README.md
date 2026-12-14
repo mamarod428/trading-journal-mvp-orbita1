@@ -33,7 +33,7 @@ Primera entrega del proyecto: estructura modular en JavaScript (`datos.js`, `ui.
 - [x] **Formulario de registro y CRUD de usuarios (`js/formularios.js`):** Alta, edición, listado y borrado con confirmación sin guardar contraseñas en claro.
 - [x] **Formulario de contacto y mensajes enviados (`js/formularios.js`):** Validación condicional de teléfono, contador de caracteres, historial con borrado y recuerdo de datos con caducidad.
 - [x] **Migración a API REST (`json-server`), búsqueda remota y sesión simulada (`sessionStorage`):** Sustitución de `datos.js` y `localStorage` de datos por `fetch` con `async/await` en `almacen.js`, filtrado/ordenación mediante `URLSearchParams`, lectura de `ayuda.txt` y control de acceso en cabecera.
-- [ ] **Registro operativo en `Diario`:** Formulario interactivo para dar de alta nuevas sesiones (`POST /sesiones`) y actualizar métricas, calendario e histórico sin recargar.
+- [x] **Registro operativo en `Diario`:** Alta y edición de sesiones desde el modal (`POST`/`PATCH /sesiones`), con refresco de métricas, calendario, alertas e histórico sin recargar.
 
 ### 2. Mapa de pantallas
 - **Dashboard:** Muestra los 3 indicadores principales de riesgo y disciplina (drawdown máximo restante, límite de pérdida diaria y estado disciplinar), el calendario interactivo con acceso directo al detalle de cada día operado y el resumen de rendimiento acumulado.
@@ -171,4 +171,52 @@ export async function crear(coleccion, dato) {
 - Coordinar el renderizado inicial y los refrescos tras cada operación CRUD (`crear`, `actualizar`, `borrar`) para esperar siempre la confirmación de la API antes de actualizar el DOM y el estado de sesión en `sessionStorage`, además de hacer la contraseña opcional únicamente en modo edición.
 
 ### Qué falta
-- Implementar el formulario de alta de sesiones en la vista **Diario** conectado a `POST /sesiones` para cerrar el flujo completo de creación de operaciones.
+- Añadir validación de negocio adicional al guardar jornadas (por ejemplo, límites por cuenta) y sincronizar el alta/edición con el servidor remoto cuando la app deje de usar `localhost`.
+
+---
+
+## Hito 4
+
+La aplicación pasa a ser una SPA real: todo sigue viviendo en un único `index.html`, pero las vistas se alternan sin recargar la página. El `hash` de la URL (`#/panel`, `#/diario`, …) es ahora la fuente de verdad: si se pulsa F5, se pega el enlace en otra pestaña o se usa el botón de atrás del navegador, la vista se recupera sola. La clase `Enrutador` aplica además una guardia de sesión: sin trader conectado, cualquier ruta privada redirige a `#/acceso`, y cerrar sesión desde una ruta protegida hace lo mismo.
+
+### Backlog (cerrado)
+
+- [x] Auditoría previa de navegación, vistas públicas/privadas, enlaces internos y botones sin manejador en `index.html`, `main.js`, `ui.js`, `formularios.js` y `almacen.js`.
+- [x] Clase `Enrutador` en `js/enrutador.js` con `constructor`, campos y métodos privados (`#`), `Map` de rutas, ruta por defecto y *fallback*.
+- [x] Sustitución de `data-section`/`configurarMenu()` por enlaces `data-ruta` gestionados por el enrutador, con `aria-current="page"` sincronizado.
+- [x] Sincronización con `location.hash` y `hashchange`: F5, URL pegada y navegación del navegador conservan la vista.
+- [x] Guardia de sesión: `#/panel`, `#/diario`, `#/historico` y `#/contacto` exigen sesión y redirigen a `#/acceso`; el cierre de sesión desde una ruta protegida también redirige.
+- [x] Guarda inicial `if (!this.#iniciado) { return; }` en `reevaluar()` para que el arranque de `sincronizarAcceso()` no choque con `enrutador.iniciar()`.
+- [x] `window.scrollTo(0, 0)` al cambiar de vista, también al entrar desde el enlace «Contacto» del pie.
+- [x] Cierre de `#session-dialog` por instantánea del formulario (incluidos los `.chip` con `aria-pressed`) y limpieza del listener `cancel` en `pedirConfirmacion()`.
+- [x] Persistencia del plan de estrategia por perfil y recarga al sincronizar la sesión.
+- [x] Guardado real de jornadas: alta (`POST /sesiones`) y edición (`PATCH /sesiones/:id`) desde el modal, con bloqueo del botón durante la petición, refresco de panel/métricas/calendario/alertas/histórico y error visible sin cerrar el modal.
+- [x] Limpieza de `console.log` de pruebas y sustitución de los mensajes de prueba de `db.json` por un único mensaje de ejemplo.
+
+### Mapa de rutas
+
+| Ruta | Vista (`id` del `section`) | Sesión | Uso en la interfaz |
+| :--- | :--- | :--- | :--- |
+| `#/acceso` | `#view-account` | Pública | «Acceso y cuenta» del menú y destino de la guardia de sesión. |
+| `#/panel` | `#view-dashboard` | Requiere sesión | Marca de la cabecera y «Panel diario». Es la ruta por defecto y el *fallback*. |
+| `#/diario` | `#view-diary` | Requiere sesión | Enlace «Diario» de la navegación principal. |
+| `#/historico` | `#view-history` | Requiere sesión | Enlace «Histórico» de la navegación principal. |
+| `#/contacto` | `#view-contact` | Requiere sesión | «Soporte y límites de riesgo» del menú de cuenta y «Contacto» del pie. |
+
+### Comportamiento de la URL
+
+- Al arrancar sin hash, el enrutador normaliza a `#/panel`; si no hay sesión, la guardia sustituye ese destino por `#/acceso` con `history.replaceState`, sin añadir una entrada inútil al historial.
+- Una ruta desconocida cae al *fallback* (`#/panel` con sesión, `#/acceso` sin ella).
+- Los fragments que no empiezan por `#/` —como `#main-content` del enlace de salto— no se tratan como rutas, para no romper la accesibilidad del skip-link.
+- El inicio de sesión o el modo demo desde `#/acceso` lleva a `#/panel`; el cierre de sesión desde cualquier ruta privada vuelve a `#/acceso`.
+- Las decisiones personales detrás de estos cambios están recogidas en `DECISIONES.md`.
+
+### Comprobación
+
+Desde `Proy_TradingJournal/`:
+
+```bash
+npx eslint js/
+```
+
+Además se ejecutaron los arneses temporales con jsdom: 19/19 comprobaciones del enrutador y 150/150 de las comprobaciones previas (interfaz, renderizado, calendario, plan de estrategia y cierre de diálogos).
