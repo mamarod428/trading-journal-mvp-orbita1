@@ -24,6 +24,22 @@ export async function obtenerPorId(coleccion, id) {
 }
 
 export async function crear(coleccion, dato) {
+  if (esSesionDemo()) {
+    const lista = Array.isArray(DATOS_DEMO[coleccion]) ? DATOS_DEMO[coleccion] : [];
+    const maxId = lista.reduce(function (max, item) {
+      const numero = Number(item.id);
+      if (Number.isFinite(numero) && numero > max) {
+        return numero;
+      }
+      return max;
+    }, 0);
+    const registro = Object.assign({}, dato, { id: maxId + 1 });
+    if (Array.isArray(DATOS_DEMO[coleccion])) {
+      DATOS_DEMO[coleccion].push(registro);
+    }
+    return registro;
+  }
+
   const respuesta = await fetch(URL_API + '/' + coleccion, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -37,6 +53,25 @@ export async function crear(coleccion, dato) {
 }
 
 export async function actualizar(coleccion, id, dato, parcial = false) {
+  if (esSesionDemo()) {
+    const lista = Array.isArray(DATOS_DEMO[coleccion]) ? DATOS_DEMO[coleccion] : null;
+    if (!lista) {
+      throw new Error('Colección demo no disponible: ' + coleccion);
+    }
+    const indice = lista.findIndex(function (item) {
+      return String(item.id) === String(id);
+    });
+    if (indice === -1) {
+      throw new Error('No se encontró ' + coleccion + '/' + id + ' en modo demo');
+    }
+    const actual = lista[indice];
+    const actualizado = parcial
+      ? Object.assign({}, actual, dato, { id: actual.id })
+      : Object.assign({}, dato, { id: actual.id });
+    lista[indice] = actualizado;
+    return actualizado;
+  }
+
   const respuesta = await fetch(URL_API + '/' + coleccion + '/' + id, {
     method: parcial ? 'PATCH' : 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -80,19 +115,30 @@ export function obtenerRecuerdoContacto() {
     return null;
   }
 
-  const registro = JSON.parse(texto);
-  if (Date.now() > registro.expiraEn) {
+  try {
+    const registro = JSON.parse(texto);
+    if (
+      !registro ||
+      typeof registro !== 'object' ||
+      typeof registro.expiraEn !== 'number' ||
+      Number.isNaN(registro.expiraEn) ||
+      Date.now() > registro.expiraEn
+    ) {
+      localStorage.removeItem(CLAVE_RECUERDO_CONTACTO);
+      return null;
+    }
+
+    return {
+      nombre: typeof registro.nombre === 'string' ? registro.nombre : '',
+      correo: typeof registro.correo === 'string' ? registro.correo : '',
+      telefono: typeof registro.telefono === 'string' ? registro.telefono : '',
+      prefiereLlamada: registro.prefiereLlamada === true,
+      expiraEn: registro.expiraEn
+    };
+  } catch {
     localStorage.removeItem(CLAVE_RECUERDO_CONTACTO);
     return null;
   }
-
-  return {
-    nombre: registro.nombre || '',
-    correo: registro.correo || '',
-    telefono: registro.telefono || '',
-    prefiereLlamada: registro.prefiereLlamada === true,
-    expiraEn: registro.expiraEn
-  };
 }
 
 export function iniciarSesionActiva(usuario) {

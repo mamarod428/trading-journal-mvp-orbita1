@@ -131,7 +131,7 @@
       "cuentaId": 1,
       "resultado": "-1.0R",
       "resultadoR": -1,
-      "dentroPlan": true,
+      "dentroPlan": false,
       "infracciones": 1,
       "resumen": "Entrada impulsiva tras noticia."
     }
@@ -150,35 +150,18 @@
       "fechaNacimiento": "2007-12-24",
       "aceptaCondiciones": true,
       "id": 3
-    },
-    {
-      "nombre": "manu",
-      "correo": "manu@gmail.com",
-      "fechaNacimiento": "2007-12-24",
-      "aceptaCondiciones": true,
-      "id": 4
     }
   ],
   "mensajes": [
     {
-      "nombre": "manuel",
+      "nombre": "Manuel",
       "correo": "manuel@gmail.com",
       "telefono": "655 123 456",
       "motivo": "Incidencia con una cuenta",
       "prefiereLlamada": true,
-      "mensaje": "dfbewewrwbtwbrtwrwbt",
-      "fechaEnvio": "2026-12-10",
+      "mensaje": "Buenos días, quisiera que me llamaran para revisar el límite diario de la cuenta principal; no consigo verlo actualizado desde esta mañana.",
+      "fechaEnvio": "2026-12-14",
       "id": 1
-    },
-    {
-      "nombre": "manuel",
-      "correo": "manuel@gmail.com",
-      "telefono": "655 123 456",
-      "motivo": "Error en métricas o límites de pérdida",
-      "prefiereLlamada": true,
-      "mensaje": "qwerrhbeiovqer",
-      "fechaEnvio": "2026-12-10",
-      "id": 2
     }
   ]
 }

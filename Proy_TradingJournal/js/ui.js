@@ -1,5 +1,3 @@
-import { obtenerSesionActiva } from './almacen.js';
-
 const formatoDecimal = new Intl.NumberFormat('es-ES', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1
@@ -20,7 +18,10 @@ const formatoFechaCorta = new Intl.DateTimeFormat('es-ES', {
   month: 'short'
 });
 
+import { crear, actualizar } from './almacen.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const COLECCION_SESIONES = 'sesiones';
 let instantaneaFormularioSesion = null;
 let disparadorModalSesion = null;
 let disparadorDetalleSesion = null;
@@ -194,22 +195,112 @@ function sincronizarPanelInfraccion() {
   }
 }
 
+function mostrarEstadoSesion(texto, tipo = '') {
+  const estado = document.querySelector('#session-status');
+  if (!estado) {
+    return;
+  }
+  estado.className = tipo ? 'alert alert--' + tipo : 'alert';
+  estado.textContent = texto;
+}
+
+function obtenerIdEdicionSesion() {
+  const campo = document.querySelector('#session-record-id');
+  if (!campo) {
+    return '';
+  }
+  return String(campo.value || '').trim();
+}
+
+function leerMotivosSesion(form) {
+  return Array.from(form.querySelectorAll('input[name="reasons"]:checked')).map(function (input) {
+    return input.value;
+  });
+}
+
+function formatearResultadoSesion(valor) {
+  const signo = valor > 0 ? '+' : '';
+  return signo + String(valor) + 'R';
+}
+
+function construirPayloadSesion(form) {
+  const fecha = form.querySelector('#session-date').value;
+  const cuentaValor = form.querySelector('#session-account').value;
+  const resultadoTexto = String(form.querySelector('#session-risk-result').value || '').trim().replace(',', '.');
+  const resultadoR = Number(resultadoTexto);
+  const dentroPlan = form.querySelector('input[name="planCompliance"]:checked')?.value !== 'infraccion';
+  const notas = form.querySelector('#session-notes').value.trim();
+  const cuentaIdNumero = Number(cuentaValor);
+  const cuentaId = Number.isFinite(cuentaIdNumero) && cuentaValor !== '' ? cuentaIdNumero : cuentaValor;
+  const dia = Number(fecha.split('-')[2]);
+
+  const payload = {
+    fecha: fecha,
+    dia: Number.isFinite(dia) ? dia : null,
+    cuentaId: cuentaId,
+    resultado: formatearResultadoSesion(resultadoR),
+    resultadoR: resultadoR,
+    dentroPlan: dentroPlan,
+    infracciones: 0,
+    motivos: [],
+    resumen: notas
+  };
+
+  if (!dentroPlan) {
+    const motivos = leerMotivosSesion(form);
+    const infraccionesValor = Number(form.querySelector('#session-violation-count').value);
+    const infracciones = Number.isFinite(infraccionesValor) && infraccionesValor > 0
+      ? Math.floor(infraccionesValor)
+      : 1;
+    payload.infracciones = infracciones;
+    payload.motivos = motivos;
+  }
+
+  return payload;
+}
+
+function validarFormularioSesion(form) {
+  const fecha = form.querySelector('#session-date').value;
+  const cuenta = form.querySelector('#session-account').value;
+  const resultadoTexto = String(form.querySelector('#session-risk-result').value || '').trim();
+
+  if (!fecha) {
+    mostrarEstadoSesion('Selecciona la fecha de la jornada.', 'error');
+    form.querySelector('#session-date').focus();
+    return false;
+  }
+  if (!cuenta) {
+    mostrarEstadoSesion('Selecciona la cuenta operada.', 'error');
+    form.querySelector('#session-account').focus();
+    return false;
+  }
+  if (resultadoTexto === '' || Number.isNaN(Number(resultadoTexto.replace(',', '.')))) {
+    mostrarEstadoSesion('Indica un resultado neto válido en R.', 'error');
+    form.querySelector('#session-risk-result').focus();
+    return false;
+  }
+  return true;
+}
+
 function abrirModalSesion(fechaISO = null, sesion = null, disparador = null) {
   const dialog = document.querySelector('#session-dialog');
   const form = document.querySelector('#session-form');
   const titulo = document.querySelector('#session-dialog-title');
   const subtitulo = document.querySelector('#session-dialog-subtitle');
-  const estado = document.querySelector('#session-status');
+  const campoId = document.querySelector('#session-record-id');
   if (!dialog || !form) return;
 
   form.reset();
-  if (estado) {
-    estado.textContent = '';
-    estado.className = 'alert';
+  if (campoId) {
+    campoId.value = '';
   }
+  mostrarEstadoSesion('');
 
   if (sesion) {
     const est = obtenerEstadoDisciplinar(sesion);
+    if (campoId) {
+      campoId.value = String(sesion.id ?? '');
+    }
     document.querySelector('#session-date').value = sesion.fecha;
     document.querySelector('#session-account').value = String(sesion.cuentaId);
     document.querySelector('#session-risk-result').value = String(obtenerNumeroR(sesion));
@@ -218,6 +309,11 @@ function abrirModalSesion(fechaISO = null, sesion = null, disparador = null) {
 
     const radio = form.querySelector('input[name="planCompliance"][value="' + est.clave + '"]');
     if (radio) radio.checked = true;
+
+    const motivos = Array.isArray(sesion.motivos) ? sesion.motivos : [];
+    form.querySelectorAll('input[name="reasons"]').forEach(function (input) {
+      input.checked = motivos.includes(input.value);
+    });
 
     titulo.textContent = 'Editar jornada';
     subtitulo.textContent = formatearFechaLarga(sesion.fecha);
@@ -957,36 +1053,7 @@ export function mostrarVista(destinoId) {
     seccion.hidden = seccion.id !== destinoId;
   });
 
-  document.querySelectorAll('.main-nav__link').forEach(function (enlace) {
-    if (enlace.getAttribute('data-section') === destinoId) {
-      enlace.setAttribute('aria-current', 'page');
-    } else {
-      enlace.removeAttribute('aria-current');
-    }
-  });
-}
-
-export function configurarMenu() {
-  const disparadores = document.querySelectorAll('[data-section]');
-
-  disparadores.forEach(function (elemento) {
-    elemento.addEventListener('click', function (evento) {
-      evento.preventDefault();
-      const destinoId = elemento.getAttribute('data-section');
-      const destino = document.getElementById(destinoId);
-      if (!destino) {
-        return;
-      }
-
-      const esVistaPrivada = destino.hasAttribute('data-private-view');
-      if (esVistaPrivada && !obtenerSesionActiva()) {
-        mostrarVista('view-account');
-        return;
-      }
-
-      mostrarVista(destinoId);
-    });
-  });
+  window.scrollTo(0, 0);
 }
 
 function agregarMensajeChat(texto, tipo) {
@@ -1172,8 +1239,13 @@ export function configurarDialogo() {
 
     formSesion.addEventListener('submit', async function (evento) {
       evento.preventDefault();
-      const fechaValor = document.querySelector('#session-date')?.value;
-      const esEdicion = document.querySelector('#session-dialog-title')?.textContent === 'Editar jornada';
+      if (!validarFormularioSesion(formSesion)) {
+        return;
+      }
+
+      const fechaValor = formSesion.querySelector('#session-date')?.value;
+      const idEdicion = obtenerIdEdicionSesion();
+      const esEdicion = idEdicion !== '';
       const confirmado = await pedirConfirmacion({
         titulo: esEdicion ? '¿Guardar cambios en la jornada?' : '¿Guardar jornada?',
         mensaje: 'Se registrará la jornada del ' + formatearFechaLarga(fechaValor) + '.',
@@ -1181,21 +1253,51 @@ export function configurarDialogo() {
         textoCancelar: 'Volver a revisar',
         peligrosa: false
       });
-      if (!confirmado) return;
-      sessionDialog?.close();
-      const avisoEstado = document.querySelector('#session-status');
-      if (avisoEstado) {
-        avisoEstado.className = 'alert';
-        avisoEstado.textContent = '';
+      if (!confirmado) {
+        return;
       }
-      const alertaDashboard = document.createElement('p');
-      alertaDashboard.className = 'alert alert--success';
-      alertaDashboard.setAttribute('role', 'status');
-      alertaDashboard.textContent = 'Jornada guardada correctamente.';
-      const main = document.querySelector('main');
-      if (main) {
-        main.prepend(alertaDashboard);
-        setTimeout(function () { alertaDashboard.remove(); }, 4000);
+
+      const btnGuardar = document.querySelector('#save-session-button');
+      const textoOriginal = btnGuardar ? btnGuardar.textContent : '';
+      if (btnGuardar) {
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'Guardando...';
+      }
+      mostrarEstadoSesion(esEdicion ? 'Guardando cambios...' : 'Guardando jornada...');
+
+      try {
+        const payload = construirPayloadSesion(formSesion);
+        if (esEdicion) {
+          await actualizar(COLECCION_SESIONES, idEdicion, payload, true);
+        } else {
+          await crear(COLECCION_SESIONES, payload);
+        }
+
+        instantaneaFormularioSesion = serializarEstadoFormulario(formSesion);
+        if (sessionDialog) {
+          sessionDialog.close();
+        }
+        mostrarEstadoSesion('');
+        document.dispatchEvent(new window.CustomEvent('tj:sesiones-cambiadas'));
+
+        const alertaDashboard = document.createElement('p');
+        alertaDashboard.className = 'alert alert--success';
+        alertaDashboard.setAttribute('role', 'status');
+        alertaDashboard.textContent = esEdicion
+          ? 'Jornada actualizada correctamente.'
+          : 'Jornada guardada correctamente.';
+        const main = document.querySelector('main');
+        if (main) {
+          main.prepend(alertaDashboard);
+          setTimeout(function () { alertaDashboard.remove(); }, 4000);
+        }
+      } catch (error) {
+        mostrarEstadoSesion('No se pudo guardar la jornada: ' + error.message, 'error');
+      } finally {
+        if (btnGuardar) {
+          btnGuardar.disabled = false;
+          btnGuardar.textContent = textoOriginal;
+        }
       }
     });
   }

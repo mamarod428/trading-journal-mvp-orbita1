@@ -19,6 +19,7 @@ import {
   guardarPlanEstrategia
 } from './almacen.js';
 import {
+  normalizarTelefono,
   validarObligatorio,
   validarCasilla,
   validarEmail,
@@ -54,8 +55,10 @@ function avisarModoDemo(idEstado) {
   return true;
 }
 
-function notificarCambioSesion() {
-  document.dispatchEvent(new window.CustomEvent('tj:sesion-cambiada'));
+function notificarCambioSesion(accion = 'cambio') {
+  document.dispatchEvent(new window.CustomEvent('tj:sesion-cambiada', {
+    detail: { accion: accion }
+  }));
 }
 
 function mostrarEstadoFormulario(idParrafo, mensaje, tipoAlerta = null) {
@@ -226,7 +229,7 @@ export function configurarSesionUsuario() {
         limpiarErroresLogin();
         mostrarEstadoFormulario('#login-status', '');
         sincronizarInterfazSesion();
-        notificarCambioSesion();
+        notificarCambioSesion('inicio');
       } catch (error) {
         mostrarEstadoFormulario(
           '#login-status',
@@ -243,7 +246,7 @@ export function configurarSesionUsuario() {
       limpiarErroresLogin();
       if (formLogin) { formLogin.reset(); }
       sincronizarInterfazSesion();
-      notificarCambioSesion();
+      notificarCambioSesion('inicio');
     });
   }
 
@@ -262,7 +265,7 @@ export function configurarSesionUsuario() {
       sincronizarInterfazSesion();
       cancelarEdicionUsuario();
       mostrarEstadoFormulario('#login-status', 'Sesión cerrada correctamente.', 'success');
-      notificarCambioSesion();
+      notificarCambioSesion('cierre');
     });
   }
 
@@ -644,7 +647,7 @@ export async function pintarUsuarios() {
             if (String(sesionActual.id) === String(usuario.id)) {
               cerrarSesionActiva();
               sincronizarInterfazSesion();
-              notificarCambioSesion();
+              notificarCambioSesion('cierre');
             }
             mostrarEstadoFormulario('#registration-status', 'Cuenta eliminada correctamente.', 'success');
             await pintarUsuarios();
@@ -1009,7 +1012,9 @@ export function configurarFormularioContacto() {
     }
   });
 
-  inputTelefono.addEventListener('blur', validarTelefonoContacto);
+  inputTelefono.addEventListener('blur', function () {
+    validarTelefonoContacto();
+  });
   inputTelefono.addEventListener('input', function () {
     if (inputTelefono.getAttribute('aria-invalid') === 'true') {
       validarTelefonoContacto();
@@ -1085,7 +1090,7 @@ export function configurarFormularioContacto() {
     const nuevoMensaje = {
       nombre: inputNombre.value.trim(),
       correo: inputCorreo.value.trim(),
-      telefono: inputTelefono.value.trim(),
+      telefono: normalizarTelefono(inputTelefono.value),
       motivo: selectMotivo.value,
       prefiereLlamada: checkLlamar.checked,
       mensaje: inputMensaje.value.trim(),

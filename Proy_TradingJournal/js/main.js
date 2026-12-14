@@ -11,10 +11,10 @@ import {
   pintarRendimiento,
   pintarListadoSesiones,
   pintarSesionesFueraPlan,
-  configurarMenu,
   configurarDialogo,
   mostrarVista
 } from './ui.js';
+import { Enrutador } from './enrutador.js';
 import {
   pintarUsuarios,
   configurarFormularioRegistro,
@@ -61,6 +61,23 @@ async function obtenerDatos(coleccion, parametros = null) {
 function haySesionActiva() {
   return Boolean(obtenerSesionActiva());
 }
+
+const RUTAS = [
+  { ruta: '#/panel', vista: 'view-dashboard', privada: true },
+  { ruta: '#/diario', vista: 'view-diary', privada: true },
+  { ruta: '#/historico', vista: 'view-history', privada: true },
+  { ruta: '#/contacto', vista: 'view-contact', privada: true },
+  { ruta: '#/acceso', vista: 'view-account', privada: false }
+];
+
+const enrutador = new Enrutador({
+  rutas: RUTAS,
+  rutaPorDefecto: '#/panel',
+  rutaFallback: '#/panel',
+  rutaAcceso: '#/acceso',
+  tieneSesion: haySesionActiva,
+  alCambiar: mostrarVista
+});
 
 function configurarCalendario() {
   if (calendarioConfigurado) {
@@ -240,8 +257,8 @@ async function cargarDatosPrivados(claveSesion) {
   }
 }
 
-/* Única fuente de verdad de visibilidad: no registra listeners adicionales */
-async function sincronizarAcceso() {
+/* La visibilidad la decide el enrutador; aquí solo se sincroniza la sesión */
+async function sincronizarAcceso(accion = null) {
   const sesion = obtenerSesionActiva();
   const autenticado = Boolean(sesion);
 
@@ -252,26 +269,15 @@ async function sincronizarAcceso() {
   });
 
   if (!autenticado) {
-    document.querySelectorAll('.view').forEach(function (vista) {
-      vista.hidden = true;
-    });
-    const vistaAcceso = document.querySelector('#view-account');
-    if (vistaAcceso) {
-      vistaAcceso.hidden = false;
-    }
-    document.querySelectorAll('.main-nav__link').forEach(function (enlace) {
-      enlace.removeAttribute('aria-current');
-    });
     limpiarDatosPrivados();
+    if (accion !== null) {
+      enrutador.reevaluar(accion);
+    }
     return;
   }
 
-  const vistaActual = Array.from(document.querySelectorAll('.view')).find(function (vista) {
-    return !vista.hidden;
-  });
-
-  if (!vistaActual || vistaActual.id === 'view-account') {
-    mostrarVista('view-dashboard');
+  if (accion !== null) {
+    enrutador.reevaluar(accion);
   }
 
   const claveSesion = String(sesion.id) + (sesion.demo ? ':demo' : '');
@@ -309,8 +315,18 @@ function configurarNavegacionMetricas() {
   });
 }
 
+async function recargarDatosPrivados() {
+  const sesion = obtenerSesionActiva();
+  if (!sesion) {
+    return;
+  }
+  const claveSesion = String(sesion.id) + (sesion.demo ? ':demo' : '');
+  datosPrivadosCargados = false;
+  claveSesionCargada = null;
+  await cargarDatosPrivados(claveSesion);
+}
+
 async function iniciarAplicacion() {
-  configurarMenu();
   configurarDialogo();
   configurarCalendario();
   configurarNavegacionMetricas();
@@ -321,7 +337,14 @@ async function iniciarAplicacion() {
   configurarFiltrosHistorico();
   iniciarSelectorTema();
 
-  document.addEventListener('tj:sesion-cambiada', sincronizarAcceso);
+  document.addEventListener('tj:sesion-cambiada', function (evento) {
+    const accion = (evento.detail && evento.detail.accion) || 'cambio';
+    sincronizarAcceso(accion);
+  });
+  document.addEventListener('tj:sesiones-cambiadas', function () {
+    recargarDatosPrivados();
+  });
+  enrutador.iniciar();
   await sincronizarAcceso();
 }
 

@@ -15,7 +15,7 @@
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
   <header class="navbar">
     <div class="o-container navbar__inner navbar__inner--compact">
-      <a class="navbar__brand" href="#view-dashboard" data-section="view-dashboard">
+      <a class="navbar__brand" href="#/panel" data-ruta="#/panel">
         <img class="navbar__logo" src="img/logo.svg" alt="" width="28" height="28" aria-hidden="true">
         <span>Diario de Trading</span>
       </a>
@@ -23,13 +23,13 @@
       <nav class="main-nav" id="primary-navigation" aria-label="Navegación principal" data-requires-session hidden>
         <ul class="main-nav__list">
           <li>
-            <a class="main-nav__link" href="#view-dashboard" data-section="view-dashboard" aria-current="page">Panel diario</a>
+            <a class="main-nav__link" href="#/panel" data-ruta="#/panel" aria-current="page">Panel diario</a>
           </li>
           <li>
-            <a class="main-nav__link" href="#view-diary" data-section="view-diary">Diario</a>
+            <a class="main-nav__link" href="#/diario" data-ruta="#/diario">Diario</a>
           </li>
           <li>
-            <a class="main-nav__link" href="#view-history" data-section="view-history">Histórico</a>
+            <a class="main-nav__link" href="#/historico" data-ruta="#/historico">Histórico</a>
           </li>
         </ul>
       </nav>
@@ -54,10 +54,10 @@
           </div>
           <ul class="user-menu__list o-stack">
             <li>
-              <button class="user-menu__link" type="button" data-section="view-account" popovertarget="account-menu" popovertargetaction="hide">Acceso y cuenta</button>
+              <button class="user-menu__link" type="button" data-ruta="#/acceso" popovertarget="account-menu" popovertargetaction="hide">Acceso y cuenta</button>
             </li>
             <li data-requires-session hidden>
-              <button class="user-menu__link" type="button" data-section="view-contact" popovertarget="account-menu" popovertargetaction="hide">Soporte y límites de riesgo</button>
+              <button class="user-menu__link" type="button" data-ruta="#/contacto" popovertarget="account-menu" popovertargetaction="hide">Soporte y límites de riesgo</button>
             </li>
           </ul>
           <button class="button button--secondary user-menu__logout" id="sign-out-button" type="button" popovertarget="account-menu" popovertargetaction="hide" hidden>Cerrar sesión</button>
@@ -464,7 +464,7 @@
       <nav aria-label="Enlaces secundarios" data-requires-session hidden>
         <ul class="footer__list">
           <li>
-            <a class="footer__link" href="#view-contact" data-section="view-contact">Contacto</a>
+            <a class="footer__link" href="#/contacto" data-ruta="#/contacto">Contacto</a>
           </li>
         </ul>
       </nav>
@@ -544,6 +544,7 @@
 
     <div class="dialog__body">
       <form id="session-form" class="form form--compact" novalidate>
+        <input type="hidden" id="session-record-id" name="id" value="">
         <div class="form__row form__row--triple">
           <div class="form-field">
             <label class="form-field__label" for="session-date">Fecha</label>

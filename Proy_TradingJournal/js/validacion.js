@@ -1,7 +1,12 @@
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const REGEX_TELEFONO = /^[6789]\d{8}$/;
+const REGEX_TELEFONO = /^(?:\+34)?[6789]\d{8}$/;
 const REGEX_MAYUSCULA = /[A-Z]/;
 const REGEX_NUMERO = /[0-9]/;
+
+
+export function normalizarTelefono(valor) {
+  return String(valor || '').trim().replace(/[\s-]+/g, '');
+}
 
 export function validarObligatorio(valor, nombreCampo) {
   const limpio = String(valor || '').trim();
@@ -96,10 +101,12 @@ export function validarFechaNacimiento(valor, edadMinima) {
 }
 
 export function validarTelefono(valor, esObligatorio) {
-  const limpio = String(valor || '').replace(/\s+/g, '');
-  if (limpio.length === 0) {
+  const sinExtremos = String(valor || '').trim();
+  if (sinExtremos.length === 0) {
     return esObligatorio ? 'El teléfono es obligatorio si prefieres que te llamemos.' : null;
   }
+
+  const limpio = normalizarTelefono(sinExtremos);
   if (!REGEX_TELEFONO.test(limpio)) {
     return 'Introduce un teléfono válido de 9 dígitos (empezando por 6, 7, 8 o 9).';
   }
